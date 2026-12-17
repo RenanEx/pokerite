@@ -62,4 +62,4 @@ src/ui/               HUD e menus
 Para ajustar o balanceamento, mude os números em `src/game/config.js` (regras gerais) e em
 `src/characters/*.js` (dano, alcance e cooldown de cada golpe).
 
-Projeto pessoal de fã, sem fins comerciais. Pokémon é marca da Nintendo, Game Freak e The Pokémon Company.
+Projeto pessoal de fã para fã.
