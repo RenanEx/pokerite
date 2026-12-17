@@ -1,0 +1,65 @@
+# Pokerite — protótipo de combate
+
+Arena PvP de ação com câmera de cima, no estilo de Battlerite, com os 4 Pokémon do MVP
+(Pikachu, Charmander, Squirtle e Bulbasaur). Feito em JavaScript puro com Canvas, sem
+dependências e sem build: basta abrir o `index.html` no navegador.
+
+## Como jogar
+
+1. Baixe o repositório (botão **Code → Download ZIP** no GitHub) e descompacte.
+2. Dê dois cliques em `index.html` (Chrome, Edge ou Firefox).
+3. Escolha o modo, os Pokémon e clique em **Começar partida**.
+
+Modos: **contra o bot** (Fácil, Normal, Difícil), **2 jogadores no mesmo PC** e **treino**
+com um boneco que só anda.
+
+### Controles
+
+| Ação | Jogador 1 | Jogador 2 |
+|---|---|---|
+| Mover | WASD | Setas |
+| Mirar | Mouse | Automática no oponente (ou stick direito do controle) |
+| Ataque básico (segure) | Botão esquerdo | Num2 ou J |
+| Habilidade principal | Botão direito | Num1 ou K |
+| Mobilidade | Espaço | Num0 ou L |
+| Defensiva | Q | Num4 ou U |
+| Controle | E | Num5 ou I |
+| Ultimate | R | Num6 ou O |
+| Versão EX (25 de energia) | Shift + golpe | Num Enter ou H + golpe |
+
+`Tab` mostra o placar e `Esc` pausa. Um controle de videogame conectado funciona para o Jogador 2.
+
+Para pular o menu (útil para testar): `index.html?mode=bot&p1=pikachu&p2=charmander&difficulty=hard`.
+
+## O que está implementado
+
+Tudo segue o documento de design do MVP:
+
+- Melhor de 5 rounds, contagem de 3 s, ultimate mantida entre rounds.
+- Vida cinza (30% do dano volta devagar após 3 s sem apanhar), energia (+5 por M1, +3 por habilidade) e golpes EX.
+- Orb central aos 15 s, cápsulas de vida aos 30 s, morte súbita com anel aos 60 s.
+- Tabela de tipos 1,25x / 0,8x, "Super efetivo!", Encharcado + Elétrico, Água apaga Fogo, Fogo queima Planta por mais tempo, Semente drena mais de Água.
+- Atordoar, enraizar, lento, paralisar, queimar, encharcar, envenenar, dormir, empurrar, com 1 s de imunidade depois de um atordoamento.
+- Os 6 golpes e a passiva de cada um dos 4 Pokémon.
+- 4 pilares que bloqueiam projéteis e movimento.
+
+## Estrutura
+
+A lógica do jogo não sabe desenhar, e a arte não decide nada. Trocar nomes, criaturas ou
+arte (por exemplo, para criaturas originais) não exige mexer no motor.
+
+```
+index.html            página e ordem de carregamento dos scripts
+css/style.css         menu e telas em HTML
+src/core/             utilidades e entrada (teclado, mouse, controle)
+src/game/             regras (config.js), lutador e simulação da partida (game.js)
+src/characters/       um arquivo por Pokémon: números e o que cada golpe faz
+src/ai/               bot de treino e boneco
+src/art/              desenho dos personagens, efeitos, arena e renderizador
+src/ui/               HUD e menus
+```
+
+Para ajustar o balanceamento, mude os números em `src/game/config.js` (regras gerais) e em
+`src/characters/*.js` (dano, alcance e cooldown de cada golpe).
+
+Projeto pessoal de fã, sem fins comerciais. Pokémon é marca da Nintendo, Game Freak e The Pokémon Company.

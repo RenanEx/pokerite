@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Pokerite — protótipo de combate</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <canvas id="game"></canvas>
+
+  <div id="menu" class="overlay">
+    <div class="panel">
+      <header>
+        <h1>POKERITE</h1>
+        <p class="sub">Protótipo de combate · arena PvP de ação</p>
+      </header>
+
+      <section class="row">
+        <div class="group">
+          <h3>Modo</h3>
+          <div class="seg" id="mode">
+            <button data-v="bot" class="on">Contra o bot</button>
+            <button data-v="versus">2 jogadores (mesmo PC)</button>
+            <button data-v="training">Treino (boneco)</button>
+          </div>
+        </div>
+        <div class="group" id="diffGroup">
+          <h3>Dificuldade do bot</h3>
+          <div class="seg" id="difficulty">
+            <button data-v="easy">Fácil</button>
+            <button data-v="normal" class="on">Normal</button>
+            <button data-v="hard">Difícil</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="pickers">
+        <div class="picker">
+          <h3><span class="dot blue"></span>Jogador 1</h3>
+          <div class="cards" id="p1"></div>
+        </div>
+        <div class="picker">
+          <h3><span class="dot red"></span><span id="p2label">Oponente (bot)</span></h3>
+          <div class="cards" id="p2"></div>
+        </div>
+      </section>
+
+      <section class="kit" id="kit"></section>
+
+      <section class="controls" id="controls"></section>
+
+      <div class="actions">
+        <button id="start" class="primary">Começar partida</button>
+      </div>
+      <p class="fine">Projeto pessoal de fã, sem fins comerciais. Pokémon é marca da Nintendo, Game Freak e The Pokémon Company.</p>
+    </div>
+  </div>
+
+  <div id="pause" class="overlay hidden">
+    <div class="panel small">
+      <h2>Pausado</h2>
+      <div id="pauseKit" class="kit"></div>
+      <div class="actions">
+        <button id="resume" class="primary">Continuar (Esc)</button>
+        <button id="restart">Reiniciar partida</button>
+        <button id="toMenu">Voltar ao menu</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="results" class="overlay hidden">
+    <div class="panel small">
+      <h2 id="resultTitle"></h2>
+      <table id="resultTable"></table>
+      <div class="actions">
+        <button id="rematch" class="primary">Revanche</button>
+        <button id="resultsMenu">Voltar ao menu</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- motor -->
+  <script src="src/core/util.js"></script>
+  <script src="src/game/config.js"></script>
+  <script src="src/core/input.js"></script>
+  <script src="src/game/fighter.js"></script>
+  <script src="src/game/game.js"></script>
+  <!-- personagens (dados e golpes) -->
+  <script src="src/characters/registry.js"></script>
+  <script src="src/characters/pikachu.js"></script>
+  <script src="src/characters/charmander.js"></script>
+  <script src="src/characters/squirtle.js"></script>
+  <script src="src/characters/bulbasaur.js"></script>
+  <!-- IA -->
+  <script src="src/ai/bot.js"></script>
+  <!-- arte -->
+  <script src="src/art/characters.js"></script>
+  <script src="src/art/fx.js"></script>
+  <script src="src/art/arena.js"></script>
+  <script src="src/art/renderer.js"></script>
+  <!-- interface -->
+  <script src="src/ui/hud.js"></script>
+  <script src="src/ui/menu.js"></script>
+  <script src="src/main.js"></script>
+</body>
+</html>
