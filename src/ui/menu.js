@@ -16,7 +16,20 @@
       <table>${rows}</table>`;
   }
 
+  function touchControlsHtml() {
+    return `<div class="box"><b>Controles no celular</b> (jogue com o celular deitado)<br>
+      <b>Andar:</b> encoste o polegar esquerdo em qualquer lugar da metade esquerda e arraste.<br>
+      <b>Ataque básico:</b> segure o botão grande. A mira vai sozinha no inimigo mais perto.<br>
+      <b>Golpes:</b> toque para usar com mira automática, ou arraste para mirar e solte para usar.
+      Para cancelar, solte em cima do <b>X</b>.<br>
+      <b>EX:</b> toque em EX e depois no golpe (gasta 25 de energia). <b>Pausa:</b> toque no relógio.</div>
+      <div class="box"><b>Regras do round</b><br>
+      Melhor de 5 rounds. Aos 15 s surge o <b>orb</b> no centro (cura e energia para quem der o último golpe).
+      Aos 30 s aparecem as <b>cápsulas de vida</b>. Aos 60 s começa a <b>morte súbita</b>: o anel fecha e tira vida de quem ficar fora.</div>`;
+  }
+
   function controlsHtml() {
+    if (PR.Touch && PR.Touch.enabled) return touchControlsHtml();
     const p2 = state.mode === 'versus'
       ? `<div class="box"><b>Jogador 2</b> (mira automática no oponente)<br>
          Mover: <b>setas</b><br>
@@ -61,6 +74,10 @@
   }
 
   function refresh() {
+    const touch = PR.Touch && PR.Touch.enabled;
+    if (touch && state.mode === 'versus') state.mode = 'bot';
+    const vsBtn = document.querySelector('#mode button[data-v="versus"]');
+    if (vsBtn) vsBtn.style.display = touch ? 'none' : '';
     segment('mode', 'mode');
     segment('difficulty', 'difficulty');
     $('diffGroup').style.visibility = state.mode === 'bot' ? 'visible' : 'hidden';

@@ -74,7 +74,7 @@
         },
       },
       r: {
-        name: 'Trovão', desc: 'Marca uma área de 3 m a até 10 m. Depois de 0,8 s cai um raio que causa 40 e atordoa por 1 s', cd: 0, range: 10, ult: true,
+        name: 'Trovão', desc: 'Marca uma área de 3 m a até 10 m. Depois de 0,8 s cai um raio que causa 40 e atordoa por 1 s', cd: 0, range: 10, ult: true, aimType: 'point', aoe: 3,
         use(g, f) {
           const p = g.aimPoint(f, 10);
           g.spawnZone(f, {

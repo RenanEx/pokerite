@@ -30,7 +30,7 @@
       this.events = [];
       this.lastRoundWinner = -1;
 
-      const P1 = new PR.Controllers.MouseKeyboardController(this);
+      const P1 = PR.Touch && PR.Touch.enabled ? new PR.Controllers.TouchController(this) : new PR.Controllers.MouseKeyboardController(this);
       const f1 = new PR.Fighter(PR.Characters.get(opts.p1), 0, 0, P1, 'Jogador 1');
       let c2;
       let name2 = 'Bot';
@@ -123,8 +123,10 @@
       const cam = this.camera;
       const followOne = this.humans.length === 1;
       // escala: no modo 1 jogador mostra ~22 m na vertical; no 2 jogadores, a arena inteira.
-      const viewM = followOne ? 21 : C.ARENA_R * 2 + 3;
-      const target = Math.min(cam.h / viewM, cam.w / (followOne ? 30 : viewM));
+      // no celular a câmera fica mais perto para os personagens não ficarem pequenos
+      const touch = PR.Touch && PR.Touch.enabled;
+      const viewM = followOne ? (touch ? 13.5 : 21) : C.ARENA_R * 2 + 3;
+      const target = Math.min(cam.h / viewM, cam.w / (followOne ? (touch ? 22 : 30) : viewM));
       cam.ppm = U.lerp(cam.ppm, target, 0.2);
       let tx = 0, ty = 0;
       if (followOne) {

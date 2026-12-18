@@ -76,7 +76,7 @@
         },
       },
       e: {
-        name: 'Pó do Sono', desc: 'Nuvem de 2,5 m a até 7 m que, depois de 0,6 s, adormece quem estiver dentro por 1,5 s', cd: 13, range: 7,
+        name: 'Pó do Sono', desc: 'Nuvem de 2,5 m a até 7 m que, depois de 0,6 s, adormece quem estiver dentro por 1,5 s', cd: 13, range: 7, aimType: 'point', aoe: 2.5,
         use(g, f) {
           const p = g.aimPoint(f, 7);
           g.spawnZone(f, {

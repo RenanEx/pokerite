@@ -2,7 +2,15 @@
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#10141c" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Pokerite" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
   <title>Pokerite — protótipo de combate</title>
   <link rel="stylesheet" href="css/style.css" />
 </head>
@@ -46,14 +54,21 @@
         </div>
       </section>
 
+      <div class="actions">
+        <button id="start" class="primary">Começar partida</button>
+      </div>
       <section class="kit" id="kit"></section>
 
       <section class="controls" id="controls"></section>
 
-      <div class="actions">
-        <button id="start" class="primary">Começar partida</button>
-      </div>
       <p class="fine">Projeto pessoal de fã para fã.</p>
+    </div>
+  </div>
+
+  <div id="rotate" class="overlay">
+    <div class="rotate-box">
+      <div class="phone"></div>
+      <p>Gire o celular para jogar na horizontal</p>
     </div>
   </div>
 
@@ -101,6 +116,7 @@
   <script src="src/art/renderer.js"></script>
   <!-- interface -->
   <script src="src/ui/hud.js"></script>
+  <script src="src/ui/touch.js"></script>
   <script src="src/ui/menu.js"></script>
   <script src="src/main.js"></script>
 </body>

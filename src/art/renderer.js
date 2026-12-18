@@ -21,6 +21,8 @@
     for (const c of g.capsules) Art.drawCapsule(ctx, g, c);
     for (const f of g.fighters) if (f.alive) { Art.drawTelegraph(ctx, g, f); Art.drawChannel(ctx, g, f); }
 
+    if (PR.Touch && PR.Touch.enabled) PR.Touch.drawAimPreview(ctx, g);
+
     // indicador de mira dos humanos
     for (const f of g.humans) {
       if (!f.alive) continue;

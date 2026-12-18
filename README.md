@@ -13,7 +13,20 @@ dependências e sem build: basta abrir o `index.html` no navegador.
 Modos: **contra o bot** (Fácil, Normal, Difícil), **2 jogadores no mesmo PC** e **treino**
 com um boneco que só anda.
 
-### Controles
+### No celular
+
+Abra https://pokerite.netlify.app no navegador do celular e jogue com ele deitado. Dá para
+adicionar à tela inicial ("Adicionar à tela de início"), e aí o jogo abre em tela cheia.
+
+- **Andar:** encoste o polegar esquerdo em qualquer lugar da metade esquerda da tela e arraste.
+- **Ataque básico:** segure o botão grande. A mira vai sozinha no inimigo mais perto.
+- **Golpes:** toque para usar com mira automática, ou arraste a partir do botão para mirar e solte.
+  Soltar em cima do X cancela.
+- **EX:** toque em EX e depois no golpe. **Pausa:** toque no relógio.
+
+O modo de 2 jogadores no mesmo aparelho só aparece no PC.
+
+### Controles no PC
 
 | Ação | Jogador 1 | Jogador 2 |
 |---|---|---|
@@ -56,7 +69,8 @@ src/game/             regras (config.js), lutador e simulação da partida (game
 src/characters/       um arquivo por Pokémon: números e o que cada golpe faz
 src/ai/               bot de treino e boneco
 src/art/              desenho dos personagens, efeitos, arena e renderizador
-src/ui/               HUD e menus
+src/ui/               HUD, menus e controles de toque (touch.js)
+manifest.webmanifest  instalação como app no celular (tela cheia, paisagem)
 ```
 
 Para ajustar o balanceamento, mude os números em `src/game/config.js` (regras gerais) e em

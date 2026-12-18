@@ -17,13 +17,15 @@
 
   HUD.draw = function (ctx, g) {
     const W = g.camera.w, H = g.camera.h;
-    const scale = U.clamp(Math.min(W / 1280, H / 720), 0.7, 1.4);
+    const scale = U.clamp(Math.min(W / 1280, H / 720), PR.Touch && PR.Touch.enabled ? 0.55 : 0.7, 1.4);
     ctx.save();
     ctx.textAlign = 'center';
     drawTop(ctx, g, W, scale);
     drawCard(ctx, g, g.fighters[0], 12 * scale, 12 * scale, scale, false);
     drawCard(ctx, g, g.fighters[1], W - 12 * scale, 12 * scale, scale, true);
-    if (g.opts.mode === 'versus') {
+    if (PR.Touch && PR.Touch.enabled) {
+      PR.Touch.draw(ctx, g);
+    } else if (g.opts.mode === 'versus') {
       drawBar(ctx, g, g.fighters[0], W * 0.27, H - 16 * scale, scale, P1_KEYS);
       drawBar(ctx, g, g.fighters[1], W * 0.73, H - 16 * scale, scale, P2_KEYS);
     } else {
