@@ -3,8 +3,8 @@
   const U = PR.U;
   const C = PR.Config;
 
-  const P1_KEYS = { m1: 'M1', m2: 'M2', space: 'Espaço', q: 'Q', e: 'E', r: 'R' };
-  const P2_KEYS = { m1: 'Num2/J', m2: 'Num1/K', space: 'Num0/L', q: 'Num4/U', e: 'Num5/I', r: 'Num6/O' };
+  const P1_KEYS = { m1: 'M1', m2: 'M2', space: 'Espaço', q: 'Q', e: 'E', r: 'R', evo: 'F' };
+  const P2_KEYS = { m1: 'Num2/J', m2: 'Num1/K', space: 'Num0/L', q: 'Num4/U', e: 'Num5/I', r: 'Num6/O', evo: 'Num7/Y' };
 
   function rr(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
 
@@ -87,7 +87,7 @@
     ctx.textAlign = 'left';
     ctx.font = `700 ${13 * s}px system-ui, sans-serif`;
     ctx.fillStyle = '#fff';
-    ctx.fillText(`${f.name} · ${f.def.name}`, bx, y + 18 * s);
+    ctx.fillText(`${f.name} · ${f.displayName}`, bx, y + 18 * s);
     ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(bx, y + 25 * s, bw, 12 * s);
     ctx.fillStyle = '#7d7d7d'; ctx.fillRect(bx, y + 25 * s, bw * Math.min(1, (Math.max(0, f.hp) + f.gray) / f.maxHp), 12 * s);
     ctx.fillStyle = PR.Art.TEAM_COLORS[f.team]; ctx.fillRect(bx, y + 25 * s, bw * Math.max(0, f.hp) / f.maxHp, 12 * s);
@@ -103,13 +103,18 @@
     ctx.fillText(`ENERGIA ${Math.floor(f.energy)}`, bx + 3 * s, y + 47 * s);
     ctx.fillStyle = '#fff3cf';
     ctx.fillText(`ULT ${Math.floor(f.ult)}%`, bx + 3 * s, y + 57 * s);
+    if (f.def.evo && !f.evolved) {
+      ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(bx, y + 60 * s, bw, 3 * s);
+      ctx.fillStyle = g.round >= C.EVO_MIN_ROUND ? '#7dffb0' : '#4a8a68'; ctx.fillRect(bx, y + 60 * s, bw * f.evo / 100, 3 * s);
+    }
     ctx.textAlign = 'center';
   }
 
   function drawBar(ctx, g, f, cx, bottom, s, keys) {
     const slots = PR.SLOTS;
     const size = 54 * s, gap = 8 * s;
-    const total = slots.length * size + (slots.length - 1) * gap;
+    const n = slots.length + (f.def.evo ? 1 : 0);
+    const total = n * size + (n - 1) * gap;
     let x = cx - total / 2;
     const y = bottom - size;
     const color = PR.Types.colors[f.def.type];
@@ -163,6 +168,27 @@
       ctx.fillStyle = '#fff';
       ctx.fillText(keys[slot], x + size / 2, y + size + 5 * s);
       x += size + gap;
+    }
+    // evolução
+    if (f.def.evo) {
+      const ready = g.canEvolve(f), locked = g.round < C.EVO_MIN_ROUND;
+      ctx.fillStyle = 'rgba(12,14,22,0.85)';
+      rr(ctx, x - 3 * s, y - 3 * s, size + 6 * s, size + 6 * s, 10 * s); ctx.fill();
+      ctx.fillStyle = ready ? '#f4fff8' : 'rgba(40,70,55,0.9)';
+      rr(ctx, x, y, size, size, 8 * s); ctx.fill();
+      ctx.fillStyle = '#7dffb0';
+      const k = f.evolved ? 1 : f.evo / 100;
+      rr(ctx, x, y + size * (1 - k), size, size * k, 8 * s); ctx.globalAlpha = ready ? 0.0 : 0.35; ctx.fill(); ctx.globalAlpha = 1;
+      ctx.fillStyle = ready ? '#0b3a22' : '#dfe';
+      ctx.font = `800 ${9.5 * s}px system-ui, sans-serif`;
+      ctx.fillText(f.evolved ? f.def.evo.name : 'Evoluir', x + size / 2, y + size * 0.42, size - 4);
+      ctx.font = `800 ${11 * s}px system-ui, sans-serif`;
+      ctx.fillText(f.evolved ? '✓' : locked ? `round ${C.EVO_MIN_ROUND}` : Math.floor(f.evo) + '%', x + size / 2, y + size * 0.72, size - 4);
+      ctx.fillStyle = 'rgba(12,14,22,0.92)';
+      ctx.font = `800 ${10 * s}px system-ui, sans-serif`;
+      const kw = Math.max(20 * s, ctx.measureText(keys.evo).width + 8 * s);
+      rr(ctx, x + size / 2 - kw / 2, y + size - 6 * s, kw, 15 * s, 4 * s); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.fillText(keys.evo, x + size / 2, y + size + 5 * s);
     }
     // dica de EX
     ctx.font = `600 ${10 * s}px system-ui, sans-serif`;

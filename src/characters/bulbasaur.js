@@ -26,14 +26,16 @@
     hp: 165,
     speed: 3.8,
     art: 'bulbasaur',
+    types: ['grass', 'poison'],
+    evo: { name: 'Ivysaur' },
     passive: PR.Characters.lowHpBoost('Supercrescimento', EL, 'Planta'),
     ai: { range: 5.2, aggression: 0.5 },
     abilities: {
       m1: {
-        name: 'Folha Navalha', desc: '2 folhas em leque estreito, alcance 6 m', cd: 0.6, range: 6, projSpeed: 17,
+        name: 'Folha Navalha', desc: '2 folhas em leque estreito, alcance 6 m', cd: 0.6, range: 6, projSpeed: 15,
         use(g, f) {
           for (const off of [-0.07, 0.07]) {
-            g.spawnProjectile(f, { angle: f.aim + off, speed: 17, range: 6, r: 0.2, damage: 4, element: EL, kind: 'm1', art: 'leaf', countShot: off < 0 });
+            g.spawnProjectile(f, { angle: f.aim + off, speed: 15, range: 6, r: 0.2, damage: 4, element: EL, kind: 'm1', art: 'leaf', countShot: off < 0 });
           }
         },
       },

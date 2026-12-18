@@ -5,7 +5,7 @@
   function freshStatuses() {
     return {
       stun: 0, root: 0, sleep: 0, paralyze: 0, paralyzeCast: false, soaked: 0,
-      invuln: 0, block: 0, reflect: 0, stunImmune: 0,
+      invuln: 0, block: 0, reflect: 0, stunImmune: 0, blind: 0,
       slows: [], burn: null, poison: null, seed: null, shield: null,
       soakStacks: 0, soakTimer: 0,
     };
@@ -21,6 +21,8 @@
       this.r = C.FIGHTER_R;
       this.maxHp = def.hp;
       this.ult = 0;
+      this.evo = 0; // barra de evolução (0 a 100), mantida entre rounds
+      this.evolved = false;
       this.isFighter = true;
       this.stats = { dealt: 0, healed: 0, taken: 0, shots: 0, hits: 0 };
       this.resetRound(0, 0);
@@ -35,7 +37,7 @@
       this.hp = this.maxHp;
       this.gray = 0;
       this.energy = 0;
-      this.cd = { m1: 0, m2: 0, space: 0, q: 0, e: 0, r: 0 };
+      this.cd = { m1: 0, m2: 0, space: 0, q: 0, e: 0, r: 0, evo: 0 };
       this.s = freshStatuses();
       this.casting = null;
       this.channel = null;
@@ -65,8 +67,13 @@
       return Math.min(0.7, total);
     }
 
+    get form() { return this.evolved && this.def.evo ? this.def.evo : null; }
+    get displayName() { return this.form ? this.form.name : this.def.name; }
+    get artKey() { return this.def.art; }
+
     moveSpeed() {
-      let sp = this.def.speed * (1 - this.slowAmount());
+      let sp = this.def.speed * (this.evolved ? PR.Config.EVO_SPEED : 1) * (1 - this.slowAmount());
+      if (this.extra.hasteUntil > (this.extra.now || 0)) sp *= this.extra.hasteMult || 1;
       if (this.casting) sp *= this.casting.moveMult;
       if (this.channel) sp *= this.channel.moveMult;
       return sp;
@@ -75,6 +82,7 @@
     statusList() {
       const s = this.s, out = [];
       if (s.stun > 0) out.push('stun');
+      if (s.blind > 0) out.push('blind');
       if (s.sleep > 0) out.push('sleep');
       if (s.root > 0) out.push('root');
       if (s.paralyze > 0) out.push('paralyze');

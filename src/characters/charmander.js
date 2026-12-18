@@ -9,6 +9,7 @@
       onTick(g, z, targets) {
         for (const o of targets) {
           // áreas de fogo sobrepostas não somam: no máximo um tique a cada 0,45 s por alvo
+          if (o.def.passive && o.def.passive.levitate) continue; // quem flutua não queima no chão
           if (o.extra.fireGroundAt && g.clock - o.extra.fireGroundAt < 0.45) continue;
           o.extra.fireGroundAt = g.clock;
           g.damage(f, o, z.dps * z.tick, { element: EL, kind: 'dot' });
@@ -26,14 +27,16 @@
     hp: 155,
     speed: 4.0,
     art: 'charmander',
+    types: ['fire'],
+    evo: { name: 'Charmeleon' },
     passive: PR.Characters.lowHpBoost('Chama', EL, 'Fogo'),
     ai: { range: 4.6, aggression: 0.6 },
     abilities: {
       m1: {
-        name: 'Brasa', desc: 'Projétil de 6 m que aplica Queimando (1 por s por 3 s)', cd: 0.55, range: 6, projSpeed: 16,
+        name: 'Brasa', desc: 'Projétil de 6 m que aplica Queimando (1 por s por 3 s)', cd: 0.55, range: 6, projSpeed: 15,
         use(g, f) {
           g.spawnProjectile(f, {
-            speed: 16, range: 6, r: 0.24, damage: 7, element: EL, kind: 'm1', art: 'ember',
+            speed: 15, range: 6, r: 0.24, damage: 7, element: EL, kind: 'm1', art: 'ember',
             onHit(g, p, o) { g.damage(f, o, 7, { element: EL, kind: 'm1' }); g.burn(f, o, 1, 3); },
           });
         },

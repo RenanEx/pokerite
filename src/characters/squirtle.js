@@ -12,14 +12,16 @@
     hp: 180,
     speed: 3.6,
     art: 'squirtle',
+    types: ['water'],
+    evo: { name: 'Wartortle' },
     passive: PR.Characters.lowHpBoost('Torrente', EL, 'Água'),
     ai: { range: 4.2, aggression: 0.55 },
     abilities: {
       m1: {
-        name: 'Revólver d’Água', desc: 'Jato curto de 5 m. O 3º acerto seguido aplica Encharcado', cd: 0.45, range: 5, projSpeed: 18,
+        name: 'Revólver d’Água', desc: 'Jato curto de 5 m. O 3º acerto seguido aplica Encharcado', cd: 0.45, range: 5, projSpeed: 16,
         use(g, f) {
           g.spawnProjectile(f, {
-            speed: 18, range: 5, r: 0.22, damage: 7, element: EL, kind: 'm1', art: 'water',
+            speed: 16, range: 5, r: 0.22, damage: 7, element: EL, kind: 'm1', art: 'water',
             onHit(g, p, o) {
               g.damage(f, o, 7, { element: EL, kind: 'm1' });
               f.extra.streak = (f.extra.streakTarget === o ? f.extra.streak || 0 : 0) + 1;

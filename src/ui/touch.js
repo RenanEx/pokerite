@@ -40,8 +40,9 @@
       btn[s] = { x: m1.x + Math.cos(a) * 2.35 * u, y: m1.y + Math.sin(a) * 2.35 * u, r: 0.74 * u };
     }
     const ex = { x: btn.r.x + 0.15 * u, y: btn.r.y - 1.55 * u, r: 0.5 * u };
+    const evo = { x: ex.x - 1.3 * u, y: ex.y, r: 0.55 * u };
     const cancel = { x: W / 2, y: 1.95 * u, r: 0.7 * u };
-    Touch.layoutCache = { W, H, u, btn, ex, cancel, stickHome: { x: 2.3 * u, y: H - 2.3 * u }, stickR: 1.05 * u };
+    Touch.layoutCache = { W, H, u, btn, ex, evo, cancel, stickHome: { x: 2.3 * u, y: H - 2.3 * u }, stickR: 1.05 * u };
     return Touch.layoutCache;
   };
 
@@ -62,6 +63,7 @@
       // pausa: toque no relógio
       if (p.y < L.u * 1.3 && Math.abs(p.x - L.W / 2) < L.u * 2.2) { Touch.pausePressed = true; return; }
       if (hit(L.ex, p.x, p.y, 1.3)) { Touch.exArmed = !Touch.exArmed; return; }
+      if (hit(L.evo, p.x, p.y, 1.3)) { Touch.releases.push({ slot: 'evo' }); return; }
       for (const s of ['m1', ...SLOT_ORDER]) {
         if (hit(L.btn[s], p.x, p.y, s === 'm1' ? 1.1 : 1.2)) {
           if (!Touch.aiming) Touch.aiming = { id: e.pointerId, slot: s, ox: L.btn[s].x, oy: L.btn[s].y, sx: p.x, sy: p.y, x: p.x, y: p.y, moved: false };
@@ -113,48 +115,60 @@
     return { x: n.x * range, y: n.y * range };
   }
 
-  // Mira automática: alvo mais perto, com um pouco de antecipação do movimento.
-  function autoAim(g, f) {
-    let best = null, bd = 14;
-    for (const t of g.targetsFor(f)) { const d = U.dist(f, t); if (d < bd) { bd = d; best = t; } }
-    if (!best && g.orb.state === 'alive' && Math.hypot(f.x, f.y) < 10) best = g.orb;
-    if (!best) return null;
-    const sp = f.def.abilities.m1.projSpeed || 15;
-    const lead = (bd / sp) * 0.6;
-    return { x: best.x + (best.vx || 0) * lead, y: best.y + (best.vy || 0) * lead };
+  // Sem trava no alvo: um toque usa a direção para onde o Pokémon está virado
+  // (a do analógico). Só o ataque básico tem uma ajuda leve: se houver um alvo a
+  // até ~10° dessa direção, o tiro vai nele.
+  function assist(g, f, dir, range, maxAng) {
+    let best = null, bestA = maxAng;
+    for (const t of g.targetsFor(f)) {
+      const d = U.dist(f, t);
+      if (d > range + 1) continue;
+      const a = Math.abs(U.angDiff(dir, Math.atan2(t.y - f.y, t.x - f.x)));
+      if (a < bestA) { bestA = a; best = t; }
+    }
+    return best;
+  }
+  Touch.facing = 0;
+
+  function facingPoint(f, dir, ab) {
+    const range = (ab && ab.range) || 6;
+    const k = ab && ab.aimType === 'point' ? 0.6 : 1;
+    return { x: f.x + Math.cos(dir) * range * k, y: f.y + Math.sin(dir) * range * k };
   }
 
   class TouchController {
-    constructor(game) { this.game = game; this.kind = 'human'; this.label = 'Toque'; }
+    constructor(game) { this.game = game; this.kind = 'human'; this.label = 'Toque'; this.init = false; }
     intent(f) {
       const g = this.game;
+      if (!this.init) { Touch.facing = f.aim; this.init = true; }
       const L = Touch.layout(g.camera.w, g.camera.h);
       let mx = 0, my = 0;
       const st = Touch.stick;
       if (st) {
         const dx = st.x - st.ox, dy = st.y - st.oy, d = Math.hypot(dx, dy);
-        if (d > 6) { const k = Math.min(1, d / L.stickR); mx = (dx / d) * k; my = (dy / d) * k; if (k < 0.35) { mx *= 0.6; my *= 0.6; } }
+        if (d > 6) {
+          const k = Math.min(1, d / L.stickR);
+          mx = (dx / d) * k; my = (dy / d) * k;
+          if (k < 0.35) { mx *= 0.6; my *= 0.6; }
+          Touch.facing = Math.atan2(dy, dx);
+        }
       }
-      // mira
       let aim = null;
       const a = Touch.aiming;
       if (a && a.moved) {
         const v = dragToWorld(L, a.x - a.sx, a.y - a.sy, f.def.abilities[a.slot]);
-        if (v) aim = { x: f.x + v.x, y: f.y + v.y };
+        if (v) { aim = { x: f.x + v.x, y: f.y + v.y }; if (a.slot === 'm1') Touch.facing = Math.atan2(v.y, v.x); }
       }
       const pressed = new Set();
       let ex = false;
       for (const r of Touch.releases) {
+        if (r.slot === 'evo') { pressed.add('evo'); continue; }
         const ab = f.def.abilities[r.slot];
         if (r.manual) {
           const v = dragToWorld(L, r.dx, r.dy, ab);
-          if (v) { aim = { x: f.x + v.x, y: f.y + v.y }; Touch.lastManual = { dx: v.x, dy: v.y, until: g.clock + 1.4 }; }
+          if (v) { aim = { x: f.x + v.x, y: f.y + v.y }; Touch.facing = Math.atan2(v.y, v.x); Touch.lastManual = { dx: v.x, dy: v.y, until: g.clock + 1.4 }; }
         } else {
-          const t = autoAim(g, f);
-          if (t) {
-            aim = t;
-            if (ab && ab.aimType === 'point' && U.dist(f, t) > ab.range) aim = g.aimPoint({ x: f.x, y: f.y, aimX: t.x, aimY: t.y }, ab.range);
-          }
+          aim = facingPoint(f, Touch.facing, ab);
           Touch.lastManual = null;
         }
         pressed.add(r.slot);
@@ -163,13 +177,13 @@
       if (!aim && Touch.lastManual && Touch.lastManual.until > g.clock && (f.casting || f.channel)) {
         aim = { x: f.x + Touch.lastManual.dx, y: f.y + Touch.lastManual.dy };
       }
-      if (!aim) aim = autoAim(g, f);
-      if (!aim) {
-        // sem alvo: olha para onde está andando
-        const dir = mx || my ? Math.atan2(my, mx) : f.aim;
-        aim = { x: f.x + Math.cos(dir) * 3, y: f.y + Math.sin(dir) * 3 };
-      }
       const m1 = !!(a && a.slot === 'm1');
+      if (!aim && m1) {
+        const ab = f.def.abilities.m1;
+        const t = assist(g, f, Touch.facing, ab.range || 6, 0.18);
+        aim = t ? { x: t.x, y: t.y } : facingPoint(f, Touch.facing, ab);
+      }
+      if (!aim) aim = { x: f.x + Math.cos(Touch.facing) * 3, y: f.y + Math.sin(Touch.facing) * 3 };
       return { mx, my, aimX: aim.x, aimY: aim.y, m1, pressed, ex };
     }
   }
@@ -260,6 +274,20 @@
     ctx.font = `900 ${e.r * 0.62}px system-ui, sans-serif`;
     ctx.fillText('EX', e.x, e.y + e.r * 0.22);
 
+    // evolução
+    if (f.def.evo) {
+      const v = L.evo, ready = g.canEvolve(f), locked = g.round < PR.Config.EVO_MIN_ROUND;
+      ctx.fillStyle = ready ? 'rgba(255,255,255,0.95)' : 'rgba(12,14,22,0.7)';
+      ctx.beginPath(); ctx.arc(v.x, v.y, v.r, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = f.evolved ? '#666' : '#7dffb0'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.arc(v.x, v.y, v.r - 2, -Math.PI / 2, -Math.PI / 2 + (Math.PI * 2 * (f.evolved ? 1 : f.evo)) / 100); ctx.stroke();
+      ctx.fillStyle = ready ? '#0b3a22' : '#cfe';
+      ctx.font = `900 ${v.r * 0.42}px system-ui, sans-serif`;
+      ctx.fillText(f.evolved ? '✓' : 'EVO', v.x, v.y + v.r * 0.05);
+      ctx.font = `700 ${v.r * 0.3}px system-ui, sans-serif`;
+      ctx.fillText(f.evolved ? '' : locked ? `R${PR.Config.EVO_MIN_ROUND}` : Math.floor(f.evo) + '%', v.x, v.y + v.r * 0.5);
+    }
+
     // área de cancelar enquanto mira
     const a = Touch.aiming;
     if (a && a.moved && a.slot !== 'm1') {
@@ -286,7 +314,7 @@
     const v = a.moved ? dragToWorld(L, a.x - a.sx, a.y - a.sy, ab) : null;
     let tx, ty;
     if (v) { tx = f.x + v.x; ty = f.y + v.y; }
-    else { const t = autoAim(g, f); if (!t) return; tx = t.x; ty = t.y; }
+    else { const p = facingPoint(f, Touch.facing, ab); tx = p.x; ty = p.y; }
     ctx.save();
     if (ab.aimType === 'point') {
       const p = g.aimPoint({ x: f.x, y: f.y, aimX: tx, aimY: ty }, ab.range);

@@ -10,11 +10,11 @@
   Art.render = function (ctx, g, dpr) {
     const cam = g.camera;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.fillStyle = '#1f4a2a';
+    ctx.fillStyle = '#4a4a2c';
     ctx.fillRect(0, 0, cam.w, cam.h);
 
-    const ppm = cam.ppm;
-    ctx.setTransform(ppm * dpr, 0, 0, ppm * dpr, (cam.w / 2 - cam.x * ppm + cam.ox) * dpr, (cam.h / 2 - cam.y * ppm + cam.oy) * dpr);
+    const ppm = cam.ppm, ppy = ppm * C.TILT;
+    ctx.setTransform(ppm * dpr, 0, 0, ppy * dpr, (cam.w / 2 - cam.x * ppm + cam.ox) * dpr, (cam.h / 2 - cam.y * ppy + cam.oy) * dpr);
 
     Art.drawArenaFloor(ctx);
     for (const z of g.zones) Art.drawZone(ctx, g, z);
@@ -47,22 +47,56 @@
 
     for (const p of g.projectiles) Art.drawProjectile(ctx, g, p);
     for (const b of g.beams) Art.drawBeam(ctx, g, b);
+    // partículas: as de luz somam brilho (modo aditivo); poeira/fumaça não
     for (const p of g.particles) {
       const k = 1 - p.t / p.life;
-      ctx.globalAlpha = Math.max(0, k);
+      if (k <= 0) continue;
+      ctx.globalAlpha = k;
       ctx.fillStyle = p.color;
       ctx.beginPath(); ctx.arc(p.x, p.y, p.size * (0.5 + k * 0.5), 0, Math.PI * 2); ctx.fill();
     }
+    ctx.globalCompositeOperation = 'lighter';
+    for (const p of g.particles) {
+      if (p.glow === false || typeof p.color !== 'string' || p.color[0] !== '#') continue;
+      const k = 1 - p.t / p.life;
+      if (k <= 0) continue;
+      ctx.globalAlpha = k * 0.35;
+      ctx.fillStyle = p.color;
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.size * 2.2, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalCompositeOperation = 'source-over';
     ctx.globalAlpha = 1;
+    Art.drawTorches(ctx, g);
     Art.drawRing(ctx, g);
 
-    // camada de tela
+    // camada de tela: luz quente e vinheta (dá o clima de arena ao entardecer)
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    drawLighting(ctx, cam);
     for (const f of g.fighters) if (f.alive) overhead(ctx, g, f);
     for (const d of g.decoys) overhead(ctx, g, d);
     drawTexts(ctx, g);
     PR.HUD.draw(ctx, g);
   };
+
+  let lightCache = null;
+  function drawLighting(ctx, cam) {
+    const w = Math.round(cam.w), h = Math.round(cam.h);
+    if (!lightCache || lightCache.w !== w || lightCache.h !== h) {
+      const cv = document.createElement('canvas');
+      cv.width = Math.max(1, Math.round(w / 2)); cv.height = Math.max(1, Math.round(h / 2));
+      const c = cv.getContext('2d');
+      const r = Math.hypot(cv.width, cv.height) / 2;
+      // luz quente vindo de cima
+      const warm = c.createLinearGradient(0, 0, 0, cv.height);
+      warm.addColorStop(0, 'rgba(255,200,120,0.10)'); warm.addColorStop(1, 'rgba(60,30,90,0.10)');
+      c.fillStyle = warm; c.fillRect(0, 0, cv.width, cv.height);
+      const vg = c.createRadialGradient(cv.width / 2, cv.height / 2, r * 0.45, cv.width / 2, cv.height / 2, r);
+      vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(10,5,0,0.55)');
+      c.fillStyle = vg; c.fillRect(0, 0, cv.width, cv.height);
+      lightCache = { w, h, cv };
+    }
+    ctx.drawImage(lightCache.cv, 0, 0, w, h);
+  }
 
   function drawFainted(ctx, f) {
     ctx.save();
@@ -77,7 +111,8 @@
 
   function overhead(ctx, g, f) {
     const cam = g.camera;
-    const p = cam.worldToScreen(f.x, f.y - 1.95);
+    const p = cam.worldToScreen(f.x, f.y);
+    p.y -= cam.ppm * ((f.evolved || (f.owner && f.owner.evolved)) ? 2.5 : 2.2);
     const w = U.clamp(cam.ppm * 1.5, 50, 90), h = Math.max(6, cam.ppm * 0.16);
     const x = p.x - w / 2, y = p.y;
     // nome
@@ -112,7 +147,7 @@
     // barra de conjuração
     const c = f.casting;
     if (c) {
-      const cy = cam.worldToScreen(f.x, f.y + 0.55).y;
+      const cy = cam.worldToScreen(f.x, f.y).y + cam.ppm * 0.4;
       ctx.fillStyle = 'rgba(10,10,15,0.8)'; ctx.fillRect(p.x - w / 2, cy, w, 5);
       ctx.fillStyle = '#ffffff'; ctx.fillRect(p.x - w / 2 + 1, cy + 1, (w - 2) * (c.t / c.total), 3);
     }
@@ -138,7 +173,7 @@
     stun: { t: 'ATORD', c: '#ffe680' }, sleep: { t: 'SONO', c: '#d9b3ff' }, root: { t: 'RAIZ', c: '#ffb36b' },
     paralyze: { t: 'PARAL', c: '#fff27a' }, burn: { t: 'QUEIM', c: '#ff9a5a' }, poison: { t: 'VENEN', c: '#c88be0' },
     soaked: { t: 'ENCH', c: '#8fd8ff' }, seed: { t: 'SEMEN', c: '#8fe08a' }, slow: { t: 'LENTO', c: '#a8c4ff' },
-    invuln: { t: 'INVUL', c: '#ffffff' }, block: { t: 'CASCO', c: '#9ad' }, shield: { t: 'ESCUDO', c: '#ccffc0' },
+    invuln: { t: 'INVUL', c: '#ffffff' }, blind: { t: 'CEGO', c: '#d9c38a' }, block: { t: 'CASCO', c: '#9ad' }, shield: { t: 'ESCUDO', c: '#ccffc0' },
   };
   Art.STATUS = STATUS;
 

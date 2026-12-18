@@ -1,7 +1,7 @@
 # Pokerite — protótipo de combate
 
-Arena PvP de ação com câmera de cima, no estilo de Battlerite, com os 4 Pokémon do MVP
-(Pikachu, Charmander, Squirtle e Bulbasaur). Feito em JavaScript puro com Canvas, sem
+Arena PvP de ação com câmera de cima, no estilo de Battlerite, com 9 Pokémon
+(Pikachu, Charmander, Squirtle, Bulbasaur, Gastly, Machop, Geodude, Abra e Pidgey), cada um com evolução. Feito em JavaScript puro com Canvas, sem
 dependências e sem build: basta abrir o `index.html` no navegador.
 
 ## Como jogar
@@ -19,10 +19,10 @@ Abra https://renanex.github.io/pokerite/ no navegador do celular e jogue com ele
 adicionar à tela inicial ("Adicionar à tela de início"), e aí o jogo abre em tela cheia.
 
 - **Andar:** encoste o polegar esquerdo em qualquer lugar da metade esquerda da tela e arraste.
-- **Ataque básico:** segure o botão grande. A mira vai sozinha no inimigo mais perto.
-- **Golpes:** toque para usar com mira automática, ou arraste a partir do botão para mirar e solte.
+- **Ataque básico:** segure o botão grande. Ele atira para onde você está andando (não trava no inimigo).
+- **Golpes:** toque para usar na direção em que você anda, ou arraste a partir do botão para mirar e solte.
   Soltar em cima do X cancela.
-- **EX:** toque em EX e depois no golpe. **Pausa:** toque no relógio.
+- **EX:** toque em EX e depois no golpe. **Evoluir:** botão EVO (a partir do round 3, com a barra cheia). **Pausa:** toque no relógio.
 
 O modo de 2 jogadores no mesmo aparelho só aparece no PC.
 
@@ -31,7 +31,7 @@ O modo de 2 jogadores no mesmo aparelho só aparece no PC.
 | Ação | Jogador 1 | Jogador 2 |
 |---|---|---|
 | Mover | WASD | Setas |
-| Mirar | Mouse | Automática no oponente (ou stick direito do controle) |
+| Mirar | Mouse | Direção em que anda (ou stick direito do controle) |
 | Ataque básico (segure) | Botão esquerdo | Num2 ou J |
 | Habilidade principal | Botão direito | Num1 ou K |
 | Mobilidade | Espaço | Num0 ou L |
@@ -39,6 +39,7 @@ O modo de 2 jogadores no mesmo aparelho só aparece no PC.
 | Controle | E | Num5 ou I |
 | Ultimate | R | Num6 ou O |
 | Versão EX (25 de energia) | Shift + golpe | Num Enter ou H + golpe |
+| Evoluir (round 3 em diante) | F | Num7 ou Y |
 
 `Tab` mostra o placar e `Esc` pausa. Um controle de videogame conectado funciona para o Jogador 2.
 
@@ -53,7 +54,11 @@ Tudo segue o documento de design do MVP:
 - Orb central aos 15 s, cápsulas de vida aos 30 s, morte súbita com anel aos 60 s.
 - Tabela de tipos 1,25x / 0,8x, "Super efetivo!", Encharcado + Elétrico, Água apaga Fogo, Fogo queima Planta por mais tempo, Semente drena mais de Água.
 - Atordoar, enraizar, lento, paralisar, queimar, encharcar, envenenar, dormir, empurrar, com 1 s de imunidade depois de um atordoamento.
-- Os 6 golpes e a passiva de cada um dos 4 Pokémon.
+- Os 6 golpes e a passiva de cada um dos 9 Pokémon.
+- Evolução na batalha: a barra enche causando dano (como a ultimate) e só pode ser usada do round 3
+  em diante. Evoluído fica com +25% de vida, +15% de dano, +6% de velocidade e recarga 10% menor até o fim da partida.
+- Mira livre: nada trava no inimigo; os projéteis ficaram mais lentos e com área de acerto menor.
+- Visual a caminho do estilo Battlerite: câmera inclinada, personagens com volume, arena de pedra com muro, tochas, luz e sombras.
 - 4 pilares que bloqueiam projéteis e movimento.
 
 ## Estrutura

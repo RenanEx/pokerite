@@ -12,6 +12,8 @@
     hp: 140,
     speed: 4.4,
     art: 'pikachu',
+    types: ['electric'],
+    evo: { name: 'Raichu' },
     passive: {
       name: 'Estática',
       desc: 'Quem acerta Pikachu com golpe corpo a corpo tem 20% de chance de ficar Paralisado',
@@ -22,9 +24,9 @@
     ai: { range: 5.5, aggression: 0.75 },
     abilities: {
       m1: {
-        name: 'Choque do Trovão', desc: 'Projétil rápido, alcance 7 m', cd: 0.5, range: 7, projSpeed: 20,
+        name: 'Choque do Trovão', desc: 'Projétil rápido, alcance 7 m', cd: 0.5, range: 7, projSpeed: 17,
         use(g, f) {
-          g.spawnProjectile(f, { speed: 20, range: 7, r: 0.22, damage: 8, element: EL, kind: 'm1', art: 'spark' });
+          g.spawnProjectile(f, { speed: 17, range: 7, r: 0.22, damage: 8, element: EL, kind: 'm1', art: 'spark' });
         },
       },
       m2: {

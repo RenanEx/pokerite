@@ -62,6 +62,7 @@
       if (Input.hit('KeyQ')) pressed.add('q');
       if (Input.hit('KeyE')) pressed.add('e');
       if (Input.hit('KeyR')) pressed.add('r');
+      if (Input.hit('KeyF')) pressed.add('evo');
       return {
         mx, my, aimX: w.x, aimY: w.y,
         m1: Input.mouse.left, pressed,
@@ -92,13 +93,15 @@
       if (Input.hit('Numpad4') || Input.hit('KeyU')) pressed.add('q');
       if (Input.hit('Numpad5') || Input.hit('KeyI')) pressed.add('e');
       if (Input.hit('Numpad6') || Input.hit('KeyO')) pressed.add('r');
+      if (Input.hit('Numpad7') || Input.hit('KeyY')) pressed.add('evo');
       let m1 = Input.down('Numpad2') || Input.down('NumpadDecimal') || Input.down('KeyJ');
       let ex = Input.down('NumpadEnter') || Input.down('ShiftRight') || Input.down('KeyH');
 
-      // Mira automática no alvo mais perto.
-      const target = g.nearestTarget(f);
-      let aimX = target ? target.x : f.x + Math.cos(f.aim) * 3;
-      let aimY = target ? target.y : f.y + Math.sin(f.aim) * 3;
+      // Sem trava no alvo: mira para onde está andando (ou para onde andou por último).
+      if (this.facing == null) this.facing = f.aim;
+      if (mx || my) this.facing = Math.atan2(my, mx);
+      let aimX = f.x + Math.cos(this.facing) * 6;
+      let aimY = f.y + Math.sin(this.facing) * 6;
 
       const pad = this.padButtons();
       if (pad) {
@@ -106,10 +109,12 @@
         const lx = dz(pad.axes[0] || 0), ly = dz(pad.axes[1] || 0);
         if (lx || ly) { mx = lx; my = ly; }
         const rx = dz(pad.axes[2] || 0), ry = dz(pad.axes[3] || 0);
+        if (lx || ly) this.facing = Math.atan2(ly, lx);
+        aimX = f.x + Math.cos(this.facing) * 6; aimY = f.y + Math.sin(this.facing) * 6;
         if (rx || ry) { aimX = f.x + rx * 6; aimY = f.y + ry * 6; }
         const b = (i) => !!(pad.buttons[i] && pad.buttons[i].pressed);
         const edge = (i, slot) => { if (b(i) && !this.prevPad[i]) pressed.add(slot); this.prevPad[i] = b(i); };
-        edge(5, 'm2'); edge(0, 'space'); edge(1, 'q'); edge(2, 'e'); edge(3, 'r');
+        edge(5, 'm2'); edge(0, 'space'); edge(1, 'q'); edge(2, 'e'); edge(3, 'r'); edge(10, 'evo'); edge(11, 'evo');
         if (b(7)) m1 = true;
         if (b(4) || b(6)) ex = true;
       }

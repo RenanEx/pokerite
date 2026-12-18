@@ -11,8 +11,8 @@
   class Camera {
     constructor() { this.x = 0; this.y = 0; this.ppm = 40; this.w = 800; this.h = 600; this.shake = 0; this.ox = 0; this.oy = 0; }
     resize(w, h) { this.w = w; this.h = h; }
-    worldToScreen(x, y) { return { x: (x - this.x) * this.ppm + this.w / 2 + this.ox, y: (y - this.y) * this.ppm + this.h / 2 + this.oy }; }
-    screenToWorld(sx, sy) { return { x: (sx - this.w / 2 - this.ox) / this.ppm + this.x, y: (sy - this.h / 2 - this.oy) / this.ppm + this.y }; }
+    worldToScreen(x, y) { return { x: (x - this.x) * this.ppm + this.w / 2 + this.ox, y: (y - this.y) * this.ppm * PR.Config.TILT + this.h / 2 + this.oy }; }
+    screenToWorld(sx, sy) { return { x: (sx - this.w / 2 - this.ox) / this.ppm + this.x, y: (sy - this.h / 2 - this.oy) / (this.ppm * PR.Config.TILT) + this.y }; }
   }
 
   class Game {
@@ -125,7 +125,7 @@
       // escala: no modo 1 jogador mostra ~22 m na vertical; no 2 jogadores, a arena inteira.
       // no celular a câmera fica mais perto para os personagens não ficarem pequenos
       const touch = PR.Touch && PR.Touch.enabled;
-      const viewM = followOne ? (touch ? 13.5 : 21) : C.ARENA_R * 2 + 3;
+      const viewM = followOne ? (touch ? 13.5 : 18) : C.ARENA_R * 2 + 3;
       const target = Math.min(cam.h / viewM, cam.w / (followOne ? (touch ? 22 : 30) : viewM));
       cam.ppm = U.lerp(cam.ppm, target, 0.2);
       let tx = 0, ty = 0;
@@ -198,7 +198,11 @@
       if (f.flash > 0) f.flash -= dt;
 
       // habilidades
-      if (it.pressed) for (const slot of SLOTS) if (it.pressed.has(slot)) this.tryUse(f, slot, it.ex);
+      if (it.pressed) {
+        for (const slot of SLOTS) if (it.pressed.has(slot)) this.tryUse(f, slot, it.ex);
+        if (it.pressed.has('evo')) this.tryEvolve(f);
+      }
+      f.extra.now = this.clock;
       if (it.m1) this.tryUse(f, 'm1', false, true);
 
       // conjuração
@@ -294,6 +298,7 @@
       const ab = f.def.abilities[slot];
       if (!ab || f.dead || this.state !== 'fight') return false;
       if (f.disabled) return false;
+      if (f.extra.silenceUntil > this.clock) return false; // intangível: não ataca
       if (f.casting) {
         // apertar a mesma tecla cancela (cooldown volta inteiro); a defensiva corta a conjuração
         if (!held && f.casting.slot === slot) { this.cancelCast(f); return false; }
@@ -331,9 +336,40 @@
     }
 
     execute(f, slot, ab, ex) {
-      f.cd[slot] = ab.cd || 0;
+      f.cd[slot] = (ab.cd || 0) * (f.evolved && slot !== 'm1' ? C.EVO_CDR : 1);
       ab.use(this, f, ex);
       this.emit('ability', { f, slot });
+    }
+
+    // ------------------------------------------------------------------ evolução
+    canEvolve(f) {
+      return !!(f.def.evo && !f.evolved && f.alive && this.state === 'fight' && this.round >= C.EVO_MIN_ROUND && f.evo >= 100 && !f.disabled && !f.dash);
+    }
+
+    tryEvolve(f) {
+      if (!this.canEvolve(f)) return false;
+      f.casting = null;
+      f.evo = 0;
+      f.s.invuln = Math.max(f.s.invuln, C.EVO_CAST + 0.1);
+      f.channel = {
+        slot: 'evo', t: 0, acc: 0, duration: C.EVO_CAST, interval: 0.1, moveMult: 0, cancelable: false, art: 'evolve',
+        onTick: (g, f) => g.particle({ x: f.x + U.rand(-0.8, 0.8), y: f.y - U.rand(0, 1.6), vy: -2, color: U.pick(['#ffffff', '#d9f3ff', '#fff3b0']), life: 0.5, size: 0.12 }),
+        onEnd: (g, f) => g.evolve(f),
+      };
+      this.text(f.x, f.y - 2.2, 'Evoluindo...', '#ffffff', C.EVO_CAST, 1);
+      this.emit('evolving', f);
+      return true;
+    }
+
+    evolve(f) {
+      const old = f.maxHp;
+      f.evolved = true;
+      f.maxHp = Math.round(f.def.hp * C.EVO_HP);
+      f.hp = Math.min(f.maxHp, f.hp + (f.maxHp - old));
+      this.burst(f.x, f.y - 0.6, '#ffffff', 50, 7, 0.7);
+      this.shakeCam(0.35);
+      this.text(f.x, f.y - 2.4, `${f.def.name} evoluiu para ${f.def.evo.name}!`, '#fff3b0', 1.8, 1.05);
+      this.emit('evolved', f);
     }
 
     // Ponto de mira limitado ao alcance máximo da habilidade.
@@ -371,7 +407,8 @@
      *         onHit(g, p, target), onEnd(g, p), hitsOrb, countShot, color }
      */
     spawnProjectile(f, opts) {
-      const ang = opts.angle != null ? opts.angle : f.aim;
+      let ang = opts.angle != null ? opts.angle : f.aim;
+      if (f.s && f.s.blind > 0) ang += U.rand(-0.35, 0.35); // cego: tiros saem tortos
       const sx = opts.x != null ? opts.x : f.x + Math.cos(ang) * (f.r + 0.15);
       const sy = opts.y != null ? opts.y : f.y + Math.sin(ang) * (f.r + 0.15);
       const p = {
@@ -411,12 +448,12 @@
         // lutadores
         for (const f of this.fighters) {
           if (f.dead || f.team === p.team || p.hitSet.has(f)) continue;
-          if (!U.segCircle(p.px, p.py, p.x, p.y, f.x, f.y, f.r + p.r)) continue;
+          if (!U.segCircle(p.px, p.py, p.x, p.y, f.x, f.y, f.r * C.HURTBOX + p.r)) continue;
           if (f.s.invuln > 0) continue; // atravessa quem está invulnerável
           if (f.s.reflect > 0) { this.reflectProjectile(p, f); break; }
           p.hitSet.add(f);
           if (!p.landed && p.countShot) { p.owner.stats.hits += 1; p.landed = true; }
-          if (f.s.block > 0) { this.text(f.x, f.y - 1.4, 'Bloqueado', '#9ad', 0.7); }
+          if (f.s.block > 0) { this.damage(p.owner, f, Math.max(1, p.damage), { element: p.element, kind: p.kind }); }
           else if (p.onHit) p.onHit(this, p, f);
           else this.damage(p.owner, f, p.damage, { element: p.element, kind: p.kind, bonusVsParalyzed: p.bonusVsParalyzed });
           if (!p.pierce) { p.hitTarget = f; this.endProjectile(p, true); break; }
@@ -472,6 +509,7 @@
       for (const z of this.zones) {
         z.t += dt;
         if (z.follow && !z.follow.dead) { z.x = z.follow.x; z.y = z.follow.y; }
+        if (z.vx || z.vy) { z.x += (z.vx || 0) * dt; z.y += (z.vy || 0) * dt; }
         if (z.t >= z.delay && !z.triggered) {
           z.triggered = true;
           if (z.onTrigger) z.onTrigger(this, z);
@@ -578,15 +616,18 @@
     damage(src, tgt, amount, o = {}) {
       if (!tgt || tgt.dead || amount <= 0) return 0;
       if (o.kind !== 'env' && tgt.protectedFromAll) {
+        if (tgt.extra.counterUntil > this.clock && src && src.isFighter && src !== tgt && tgt.def.onCounter) tgt.def.onCounter(this, tgt, src);
         if (!o.silent) this.text(tgt.x, tgt.y - 1.4, tgt.s.block > 0 ? 'Bloqueado' : 'Imune', '#9ad', 0.6);
         return 0;
       }
       let mult = 1, typeMult = 1;
       if (o.element && src) {
-        typeMult = T.mult(o.element, tgt.def.type);
+        typeMult = T.mult(o.element, tgt.def.types || [tgt.def.type]);
         mult *= typeMult;
         if (src.def.passive && src.def.passive.outMult) mult *= src.def.passive.outMult(src, o);
       }
+      if (src && src.evolved && src !== tgt && o.kind !== 'env') mult *= C.EVO_DMG;
+      if (tgt.def.passive && tgt.def.passive.inMult) mult *= tgt.def.passive.inMult(this, tgt, o);
       if (o.element === 'electric' && tgt.s.soaked > 0) { mult *= 1.2; tgt.s.soaked = 0; this.text(tgt.x, tgt.y - 2, 'Choque molhado!', '#7fd8ff', 0.8); }
       if (o.bonusVsParalyzed && tgt.s.paralyze > 0) mult *= 1.5;
       let d = amount * mult;
@@ -599,6 +640,11 @@
         if (d <= 0) { this.text(tgt.x, tgt.y - 1.4, 'Escudo', '#bfffb0', 0.6); return 0; }
       }
       tgt.hp -= d;
+      // passiva de sobreviver a um golpe fatal (uma vez por round)
+      if (tgt.hp <= 0 && tgt.def.passive && tgt.def.passive.sturdy && !tgt.extra.sturdyUsed && tgt.hp + d > 1) {
+        tgt.extra.sturdyUsed = true; tgt.hp = 1;
+        this.text(tgt.x, tgt.y - 2.4, 'Aguentou firme!', '#e8d38a', 1.2, 0.9);
+      }
       tgt.gray = Math.min(tgt.maxHp - Math.max(tgt.hp, 0), tgt.gray + d * C.GRAY_FRAC);
       tgt.lastHurt = this.clock;
       tgt.flash = 0.12;
@@ -608,6 +654,7 @@
       if (src && src !== tgt && o.kind !== 'env') {
         src.stats.dealt += d;
         src.ult = Math.min(100, src.ult + d * C.ULT_PER_DEALT);
+        if (o.kind !== 'dot' && src.def.evo && !src.evolved) src.evo = Math.min(100, src.evo + d * C.EVO_PER_DEALT);
         if (o.kind === 'm1') src.energy = Math.min(100, src.energy + C.ENERGY_M1);
         else if ((o.kind === 'ability' || o.kind === 'ult') && !o.noEnergy) src.energy = Math.min(100, src.energy + C.ENERGY_ABILITY);
       }
@@ -712,7 +759,7 @@
 
     tickStatuses(f, dt) {
       const s = f.s;
-      for (const k of ['stun', 'root', 'sleep', 'paralyze', 'soaked', 'invuln', 'block', 'reflect', 'stunImmune']) if (s[k] > 0) s[k] = Math.max(0, s[k] - dt);
+      for (const k of ['stun', 'root', 'sleep', 'paralyze', 'soaked', 'invuln', 'block', 'reflect', 'stunImmune', 'blind']) if (s[k] > 0) s[k] = Math.max(0, s[k] - dt);
       if (s.paralyze <= 0) s.paralyzeCast = false;
       if (s.slows.length) { for (const sl of s.slows) sl.t -= dt; s.slows = s.slows.filter((sl) => sl.t > 0); }
       if (s.shield) { s.shield.t -= dt; if (s.shield.t <= 0) s.shield = null; }

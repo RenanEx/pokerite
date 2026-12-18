@@ -3,6 +3,7 @@
 (function (PR) {
   PR.Config = {
     ARENA_R: 15, // arena circular de ~30 m de diâmetro
+    TILT: 0.74, // câmera inclinada: o chão é achatado na vertical (efeito de perspectiva)
     FIGHTER_R: 0.55,
 
     ROUNDS_TO_WIN: 3, // melhor de 5
@@ -36,6 +37,18 @@
     ULT_PER_DEALT: 0.5, // 1% a cada 2 de dano causado
     ULT_PER_TAKEN: 0.25, // 1% a cada 4 de dano recebido
 
+    // Evolução: barra própria que só enche batendo no inimigo, mantida entre rounds.
+    EVO_MIN_ROUND: 3, // liberada a partir deste round
+    EVO_PER_DEALT: 0.34, // ~1% a cada 3 de dano causado
+    EVO_CAST: 0.9, // tempo da transformação (invulnerável)
+    EVO_HP: 1.25, // vida máxima
+    EVO_DMG: 1.15, // dano causado
+    EVO_SPEED: 1.06, // velocidade
+    EVO_CDR: 0.9, // recarga das habilidades
+
+    // Hitbox contra projéteis um pouco menor que o corpo: errar fica mais fácil de punir.
+    HURTBOX: 0.8,
+
     STUN_IMMUNE: 1,
     MAX_CC: 1.5,
     PARALYZE_SLOW: 0.25,
@@ -60,24 +73,40 @@
   };
 
   // Vantagem de tipo: 1,25x forte, 0,8x fraco (linha ataca, coluna defende).
+  // Imunidades do jogo original viram 0,8x. Com dois tipos, os multiplicadores se somam,
+  // mas o total fica sempre entre 0,8x e 1,25x.
   PR.Types = {
     chart: {
-      electric: { electric: 0.8, fire: 1, water: 1.25, grass: 0.8 },
-      fire: { electric: 1, fire: 0.8, water: 0.8, grass: 1.25 },
-      water: { electric: 1, fire: 1.25, water: 0.8, grass: 0.8 },
-      grass: { electric: 1, fire: 0.8, water: 1.25, grass: 0.8 },
+      electric: { electric: 0.8, grass: 0.8, water: 1.25, flying: 1.25, ground: 0.8 },
+      fire: { fire: 0.8, water: 0.8, rock: 0.8, grass: 1.25 },
+      water: { water: 0.8, grass: 0.8, fire: 1.25, rock: 1.25, ground: 1.25 },
+      grass: { fire: 0.8, grass: 0.8, flying: 0.8, poison: 0.8, water: 1.25, rock: 1.25, ground: 1.25 },
+      ghost: { ghost: 1.25, psychic: 1.25 },
+      fighting: { psychic: 0.8, flying: 0.8, ghost: 0.8, poison: 0.8, rock: 1.25 },
+      rock: { fighting: 0.8, ground: 0.8, fire: 1.25, flying: 1.25 },
+      psychic: { psychic: 0.8, fighting: 1.25, poison: 1.25 },
+      flying: { electric: 0.8, rock: 0.8, grass: 1.25, fighting: 1.25 },
     },
     colors: {
       electric: '#ffd83a',
       fire: '#ff7a2a',
       water: '#41a6ff',
       grass: '#53d162',
+      ghost: '#9a6ff0',
+      fighting: '#e0603f',
+      rock: '#c4a75a',
+      psychic: '#ff6fb0',
+      flying: '#8fc0ff',
       poison: '#b35bd6',
       neutral: '#e8e8e8',
     },
-    mult(atk, def) {
+    mult(atk, defTypes) {
       const row = this.chart[atk];
-      return row && row[def] != null ? row[def] : 1;
+      if (!row) return 1;
+      const list = Array.isArray(defTypes) ? defTypes : [defTypes];
+      let m = 1;
+      for (const t of list) if (row[t] != null) m *= row[t];
+      return Math.min(1.25, Math.max(0.8, m));
     },
   };
 })(window.PR);

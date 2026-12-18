@@ -33,9 +33,10 @@
       const t = this.target;
       let aimX = f.aimX, aimY = f.aimY;
       if (this.forceAim) { aimX = this.forceAim.x; aimY = this.forceAim.y; }
-      else if (t) {
-        const p = this.predict(f, t);
-        aimX = p.x + this.aimOff.x; aimY = p.y + this.aimOff.y;
+      else if (this.aimAt) {
+        // a mira é decidida no "pensamento" e não acompanha o alvo a cada quadro,
+        // então andar de lado faz o bot errar
+        aimX = this.aimAt.x; aimY = this.aimAt.y;
       }
       const out = { mx: this.move.x, my: this.move.y, aimX, aimY, m1: this.m1, pressed: this.pressed, ex: this.ex };
       this.pressed = new Set();
@@ -64,6 +65,7 @@
       this.target = t;
       const err = lv.aimErr * (0.4 + td / 10);
       this.aimOff = { x: U.rand(-err, err), y: U.rand(-err, err) };
+      if (t) { const pp = this.predict(f, t); this.aimAt = { x: pp.x + this.aimOff.x, y: pp.y + this.aimOff.y }; }
       if (!t) { this.move = { x: -f.x, y: -f.y }; this.m1 = false; return; }
 
       // ---------- movimento
@@ -124,6 +126,8 @@
       this.ex = f.energy >= 50;
       const ready = (s) => ab[s] && f.cd[s] <= 0 && !f.casting && !f.channel;
       const roll = (p) => Math.random() < p;
+
+      if (g.canEvolve(f) && !threat && !inDanger) { this.pressed.add('evo'); return; }
 
       // defensiva contra ameaça grande
       const bigThreat = (threat && (threat.kind === 'ult' || threat.damage >= 12)) || inDanger;
