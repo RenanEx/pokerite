@@ -15,7 +15,7 @@ com um boneco que só anda.
 
 ### No celular
 
-Abra https://pokerite.netlify.app no navegador do celular e jogue com ele deitado. Dá para
+Abra https://renanex.github.io/pokerite/ no navegador do celular e jogue com ele deitado. Dá para
 adicionar à tela inicial ("Adicionar à tela de início"), e aí o jogo abre em tela cheia.
 
 - **Andar:** encoste o polegar esquerdo em qualquer lugar da metade esquerda da tela e arraste.
