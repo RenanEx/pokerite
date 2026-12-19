@@ -25,7 +25,7 @@
 
     // indicador de mira dos humanos
     for (const f of g.humans) {
-      if (!f.alive) continue;
+      if (!f.alive || (PR.Touch && PR.Touch.enabled && f === g.fighters[0])) continue;
       ctx.save();
       ctx.translate(f.x, f.y); ctx.rotate(f.aim);
       ctx.fillStyle = U.hexA(TEAM_COLORS[f.team], 0.55);

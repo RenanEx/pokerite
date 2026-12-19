@@ -137,7 +137,7 @@
     if (!cam.proj) {
       cam.proj = {
         w2s(x, y, h) {
-          tmpV.set(x, (h || 0) * 1.0, y).project(camera);
+          tmpV.set(x, (h || 0) * (PR.Models3D.style === '2d' ? 1.15 : 1.0), y).project(camera);
           return { x: ((tmpV.x + 1) / 2) * cam.w, y: ((1 - tmpV.y) / 2) * cam.h };
         },
         s2w(sx, sy) {
@@ -205,7 +205,7 @@
     for (const f of g.fighters) if (f.alive) { Art.drawTelegraph(ctx, g, f); Art.drawChannel(ctx, g, f); }
     if (PR.Touch && PR.Touch.enabled) PR.Touch.drawAimPreview(ctx, g);
     for (const f of g.humans) {
-      if (!f.alive) continue;
+      if (!f.alive || (PR.Touch && PR.Touch.enabled && f === g.fighters[0])) continue; // no toque, sem seta
       ctx.save();
       ctx.translate(f.x, f.y); ctx.rotate(f.aim);
       ctx.fillStyle = U.hexA(Art.TEAM_COLORS[f.team], 0.75);
@@ -477,7 +477,9 @@
       t, moving, walk: e.walk || 0,
       flame: e.hp != null ? 0.7 + 0.5 * (e.hp / e.maxHp) : 1,
       attack: e.casting ? 1 : 0,
+      faceLeft: Math.cos(e.aim || 0) < 0, evo, flash: e.flash > 0 ? 1 : 0,
     });
+    if (m.sprite) { root.rotation.set(0, 0, 0); if (dead) root.position.y = 0; }
 
     // casco do Squirtle (canalização): só o casco aparece
     const shell = e.channel && e.channel.art === 'shell';

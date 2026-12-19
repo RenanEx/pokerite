@@ -7,16 +7,26 @@
   const THREE = window.THREE;
   const M3 = (PR.Models3D = {});
 
+  // Estilo dos Pokémon (?estilo=...):
+  //  2d (padrão) = a arte 2D desenhada em pé dentro da cena 3D
+  //  lowpoly     = facetado, poucas faces, sem contorno
+  //  anime       = liso, sombreado em faixas e contorno escuro
+  const ESTILOS = ['lowpoly', 'anime', '2d'];
+  const qs = new URLSearchParams(location.search).get('estilo');
+  M3.style = ESTILOS.includes(qs) ? qs : '2d';
+  const LP = M3.style === 'lowpoly';
+
   // geometrias unitárias compartilhadas (cada peça só muda escala/posição)
   const G = {
-    sphere: new THREE.SphereGeometry(1, 20, 14),
-    lowSphere: new THREE.SphereGeometry(1, 10, 8),
-    cone: new THREE.ConeGeometry(1, 1, 14),
-    cyl: new THREE.CylinderGeometry(1, 1, 1, 14),
-    capsule: new THREE.CapsuleGeometry(1, 1, 6, 12),
+    sphere: LP ? new THREE.IcosahedronGeometry(1, 1) : new THREE.SphereGeometry(1, 20, 14),
+    lowSphere: LP ? new THREE.IcosahedronGeometry(1, 0) : new THREE.SphereGeometry(1, 10, 8),
+    eye: new THREE.SphereGeometry(1, 12, 9),
+    cone: new THREE.ConeGeometry(1, 1, LP ? 5 : 14),
+    cyl: new THREE.CylinderGeometry(1, 1, 1, LP ? 6 : 14),
+    capsule: new THREE.CapsuleGeometry(1, 1, LP ? 2 : 6, LP ? 6 : 12),
     rock: new THREE.DodecahedronGeometry(1, 0),
-    rockFine: new THREE.DodecahedronGeometry(1, 1),
-    torusTail: new THREE.TorusGeometry(0.12, 0.045, 8, 18, Math.PI * 1.6),
+    rockFine: new THREE.DodecahedronGeometry(1, LP ? 0 : 1),
+    torusTail: new THREE.TorusGeometry(0.12, 0.045, LP ? 4 : 8, LP ? 8 : 18, Math.PI * 1.6),
   };
   M3.G = G;
 
@@ -55,11 +65,11 @@
 
   function curveTube(points, radius, radEnd) {
     const curve = new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(p[0], p[1], p[2] || 0)));
-    const g = new THREE.TubeGeometry(curve, 16, radius, 8, false);
+    const g = new THREE.TubeGeometry(curve, 16, radius, LP ? 5 : 8, false);
     if (radEnd != null) {
       // afina a ponta
       const pos = g.attributes.position;
-      const n = 17, ring = 9;
+      const n = 17, ring = (LP ? 5 : 8) + 1;
       for (let i = 0; i < n; i++) {
         const k = i / (n - 1), c = curve.getPoint(k), sc = 1 + (radEnd / radius - 1) * k;
         for (let j = 0; j < ring; j++) {
@@ -84,9 +94,16 @@
     function mat(color, o) {
       const key = color + JSON.stringify(o || {});
       if (matCache.has(key)) return matCache.get(key);
-      const opts = Object.assign({ color, gradientMap: toonRamp }, o || {});
-      delete opts.roughness; delete opts.metalness; delete opts.flatShading;
-      const m = new THREE.MeshToonMaterial(opts);
+      let m;
+      if (LP) {
+        const opts = Object.assign({ color, flatShading: true }, o || {});
+        delete opts.roughness; delete opts.metalness;
+        m = new THREE.MeshLambertMaterial(opts);
+      } else {
+        const opts = Object.assign({ color, gradientMap: toonRamp }, o || {});
+        delete opts.roughness; delete opts.metalness; delete opts.flatShading;
+        m = new THREE.MeshToonMaterial(opts);
+      }
       m.userData.baseEmissive = m.emissive.clone();
       m.userData.baseOpacity = m.opacity;
       mats.push(m);
@@ -101,7 +118,7 @@
       m.castShadow = true;
       parent.add(m);
       const big = Math.max(m.scale.x, m.scale.y, m.scale.z);
-      if (!(o && o.transparent) && big > 0.035) {
+      if (!LP && !(o && o.transparent) && big > 0.035) {
         const ol = new THREE.Mesh(geo, outlineMat);
         ol.castShadow = false;
         ol.userData.outline = true;
@@ -121,9 +138,9 @@
       const side = Math.sign(z) || 1;
       const g = group(parent, [x, y, z]);
       g.rotation.y = -side * 0.5;
-      if (sclera) add(g, G.sphere, sclera, [0, 0, 0], [r * 0.6, r * 1.15, r * 1.0], null, { roughness: 0.25 });
-      add(g, G.sphere, iris || '#141414', [sclera ? r * 0.25 : 0, 0, 0], [r * 0.55, r * (sclera ? 0.85 : 1.15), r * (sclera ? 0.7 : 0.85)], null, { roughness: 0.15 });
-      add(g, G.lowSphere, '#ffffff', [r * 0.45, r * 0.4, 0], r * 0.3, null, { emissive: '#ffffff', emissiveIntensity: 0.6 });
+      if (sclera) add(g, G.eye, sclera, [0, 0, 0], [r * 0.6, r * 1.15, r * 1.0], null, { flatShading: false });
+      add(g, G.eye, iris || '#141414', [sclera ? r * 0.25 : 0, 0, 0], [r * 0.55, r * (sclera ? 0.85 : 1.15), r * (sclera ? 0.7 : 0.85)], null, { flatShading: false });
+      add(g, G.eye, '#ffffff', [r * 0.45, r * 0.4, 0], r * 0.3, null, { emissive: '#ffffff', emissiveIntensity: 0.6, flatShading: false });
       return g;
     }
     function leg(parent, x, z, len, rad, color, footColor) {
@@ -354,7 +371,55 @@
     B.add(B.body, G.sphere, '#c8aa7a', [0, 1.35, 0], 0.22);
   };
 
+  // Estilo 2D: um quadro (billboard) sempre virado para a câmera com a arte 2D do jogo,
+  // redesenhada a cada quadro com a animação (pulinho, passos, chama).
+  const SPR_PX = 192, SPR_M = 2.6; // pixels do quadro e tamanho em metros
+  function buildSprite(artKey) {
+    const cv = document.createElement('canvas');
+    cv.width = cv.height = SPR_PX;
+    const tex = new THREE.CanvasTexture(cv);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, alphaTest: 0.05, toneMapped: false });
+    mat.userData.baseEmissive = new THREE.Color(0, 0, 0);
+    mat.userData.baseOpacity = 1;
+    mat.emissive = new THREE.Color(0, 0, 0); // só para a lógica de brilho não quebrar
+    const spr = new THREE.Sprite(mat);
+    spr.center.set(0.5, 0.08);
+    spr.position.y = 0.3; // a câmera é inclinada: sem isto os pés entram no chão
+    spr.scale.set(SPR_M, SPR_M, 1);
+    const root = new THREE.Group();
+    const body = new THREE.Group();
+    body.add(spr);
+    root.add(body);
+    return { root, parts: { body, legs: [], arms: [], wings: [], tail: null, head: null, extra: [] }, mats: [mat], outlines: [], art: artKey, sprite: { cv, ctx: cv.getContext('2d'), tex, spr } };
+  }
+
+  function drawSpriteFrame(m, st) {
+    const sp = m.sprite, c = sp.ctx, Art = PR.Art;
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.clearRect(0, 0, SPR_PX, SPR_PX);
+    const ppm = SPR_PX / SPR_M, k = (ppm * 0.95) / 40;
+    c.setTransform(k * (st.faceLeft ? -1 : 1), 0, 0, k, SPR_PX / 2, SPR_PX * 0.92);
+    const w = st.walk;
+    Art.drawSprite(c, m.art, {
+      t: st.t,
+      bob: st.moving ? Math.abs(Math.sin(w)) * -2.5 : Math.sin(st.t * 2) * 0.8,
+      stepA: st.moving ? Math.sin(w) * 2 : 0,
+      stepB: st.moving ? -Math.sin(w) * 2 : 0,
+      flame: st.flame, evo: !!st.evo,
+    });
+    if (st.flash > 0) {
+      c.setTransform(1, 0, 0, 1, 0, 0);
+      c.globalCompositeOperation = 'source-atop';
+      c.fillStyle = `rgba(255,255,255,${Math.min(1, st.flash) * 0.8})`;
+      c.fillRect(0, 0, SPR_PX, SPR_PX);
+      c.globalCompositeOperation = 'source-over';
+    }
+    sp.tex.needsUpdate = true;
+  }
+
   M3.build = function (artKey) {
+    if (M3.style === '2d') return buildSprite(artKey);
     const B = Builder();
     (builders[artKey] || builders.dummy)(B);
     if (B.parts.head) B.parts.head.scale.multiplyScalar(1.12); // cabeça maior (proporção chibi)
@@ -366,6 +431,7 @@
 
   // Animação procedural: respiração, passos, cauda, asas, gás.
   M3.animate = function (m, st) {
+    if (m.sprite) { drawSpriteFrame(m, st); return; }
     const p = m.parts, t = st.t;
     const moving = st.moving;
     const w = st.walk;

@@ -306,6 +306,7 @@
     const a = Touch.aiming;
     const f = g.fighters[0];
     if (!a || !f || f.dead) return;
+    if (a.slot === 'm1') return; // ataque básico trava no alvo: sem seta de direção
     const ab = f.def.abilities[a.slot];
     const L = Touch.layout(g.camera.w, g.camera.h);
     const color = PR.Types.colors[f.def.type];
