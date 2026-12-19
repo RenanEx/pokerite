@@ -2,6 +2,10 @@
 (function (PR) {
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d');
+  // Gráfico 3D (WebGL) por padrão; ?gfx=2d volta ao desenho 2D antigo.
+  const want3D = new URLSearchParams(location.search).get('gfx') !== '2d';
+  const glCanvas = document.getElementById('gl');
+  let use3D = false;
   const STEP = 1 / 60;
   let dpr = 1;
 
@@ -50,12 +54,17 @@
     canvas.width = Math.round(canvas.clientWidth * dpr);
     canvas.height = Math.round(canvas.clientHeight * dpr);
     if (app.game) app.game.camera.resize(canvas.clientWidth, canvas.clientHeight);
+    if (use3D) PR.View3D.resize(canvas.clientWidth, canvas.clientHeight);
   }
   window.addEventListener('resize', resize);
-  resize();
 
   PR.Input.attach(canvas);
   PR.Touch.enabled = PR.Touch.detect();
+  if (want3D && PR.View3D && PR.View3D.supported()) {
+    try { PR.View3D.init(glCanvas, PR.Touch.enabled); use3D = true; } catch (err) { console.warn('3D indisponível, usando 2D', err); }
+  }
+  if (!use3D) glCanvas.style.display = 'none';
+  resize();
   PR.Touch.mouseAllowed = new URLSearchParams(location.search).get('touch') === '1';
   PR.Touch.attach(canvas);
   if (PR.Touch.enabled) document.body.classList.add('touch');
@@ -80,7 +89,12 @@
         acc -= STEP;
       }
       if (PR.Touch.pausePressed) { PR.Touch.pausePressed = false; app.togglePause(); }
-      Art.render(ctx, g, dpr);
+      if (use3D) {
+        PR.View3D.render(g);
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        Art.renderOverlay(ctx, g, dpr);
+      } else Art.render(ctx, g, dpr);
       if (g.state === 'matchEnd' && !app.resultsShown) { app.resultsShown = true; setTimeout(() => PR.Menu.showResults(g), 600); }
     } else {
       PR.Input.endFrame();

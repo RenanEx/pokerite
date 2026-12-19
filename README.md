@@ -1,8 +1,20 @@
 # Pokerite — protótipo de combate
 
 Arena PvP de ação com câmera de cima, no estilo de Battlerite, com 9 Pokémon
-(Pikachu, Charmander, Squirtle, Bulbasaur, Gastly, Machop, Geodude, Abra e Pidgey), cada um com evolução. Feito em JavaScript puro com Canvas, sem
-dependências e sem build: basta abrir o `index.html` no navegador.
+(Pikachu, Charmander, Squirtle, Bulbasaur, Gastly, Machop, Geodude, Abra e Pidgey), cada um com evolução. Feito em JavaScript puro,
+sem build: basta abrir o `index.html` no navegador.
+
+### Gráfico 3D
+
+O jogo é desenhado em 3D com WebGL ([three.js](https://threejs.org), já incluído em `vendor/`):
+arena com luz do sol, sombras, brilho (bloom), braseiros, estandartes e palmeiras, e os Pokémon
+como modelos 3D montados no código (`src/art3d/`). A lógica do jogo continua a mesma; o HUD
+segue em 2D por cima.
+
+- `?gfx=2d` volta ao desenho 2D antigo. `?q=low` desliga sombras e brilho (aparelhos fracos).
+- `dev/modelos.html` mostra todos os modelos lado a lado (abrir por um servidor local).
+- Os modelos de código são provisórios: dá para trocar por modelos `.glb` feitos no Blender
+  sem mexer na lógica.
 
 ## Como jogar
 

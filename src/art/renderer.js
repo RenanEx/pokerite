@@ -69,8 +69,14 @@
     Art.drawTorches(ctx, g);
     Art.drawRing(ctx, g);
 
-    // camada de tela: luz quente e vinheta (dá o clima de arena ao entardecer)
+    Art.renderOverlay(ctx, g, dpr);
+  };
+
+  // Camada de tela (HUD, barras de vida, textos). No modo 3D, só ela vai no canvas 2D.
+  Art.renderOverlay = function (ctx, g, dpr) {
+    const cam = g.camera;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    // luz quente e vinheta (dá o clima de arena ao entardecer)
     drawLighting(ctx, cam);
     for (const f of g.fighters) if (f.alive) overhead(ctx, g, f);
     for (const d of g.decoys) overhead(ctx, g, d);
@@ -111,8 +117,7 @@
 
   function overhead(ctx, g, f) {
     const cam = g.camera;
-    const p = cam.worldToScreen(f.x, f.y);
-    p.y -= cam.ppm * ((f.evolved || (f.owner && f.owner.evolved)) ? 2.5 : 2.2);
+    const p = cam.worldToScreen(f.x, f.y, (f.evolved || (f.owner && f.owner.evolved)) ? 2.5 : 2.2);
     const w = U.clamp(cam.ppm * 1.5, 50, 90), h = Math.max(6, cam.ppm * 0.16);
     const x = p.x - w / 2, y = p.y;
     // nome

@@ -15,6 +15,7 @@
   <link rel="stylesheet" href="css/style.css" />
 </head>
 <body>
+  <canvas id="gl"></canvas>
   <canvas id="game"></canvas>
 
   <div id="menu" class="overlay">
@@ -96,6 +97,7 @@
   </div>
 
   <!-- motor -->
+  <script src="vendor/three.bundle.min.js"></script>
   <script src="src/core/util.js"></script>
   <script src="src/game/config.js"></script>
   <script src="src/core/input.js"></script>
@@ -120,6 +122,9 @@
   <script src="src/art/fx.js"></script>
   <script src="src/art/arena.js"></script>
   <script src="src/art/renderer.js"></script>
+  <script src="src/art3d/models.js"></script>
+  <script src="src/art3d/arena3d.js"></script>
+  <script src="src/art3d/view3d.js"></script>
   <!-- interface -->
   <script src="src/ui/hud.js"></script>
   <script src="src/ui/touch.js"></script>
