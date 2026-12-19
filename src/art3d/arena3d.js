@@ -134,7 +134,15 @@
     return s;
   };
 
-  function std(color, o) { return new THREE.MeshStandardMaterial(Object.assign({ color, roughness: 0.85, metalness: 0 }, o || {})); }
+  // No celular usa material Lambert (bem mais leve); no PC, o padrão com rugosidade.
+  function std(color, o) {
+    if (A3.cheap) {
+      const opts = Object.assign({ color }, o || {});
+      delete opts.roughness; delete opts.metalness;
+      return new THREE.MeshLambertMaterial(opts);
+    }
+    return new THREE.MeshStandardMaterial(Object.assign({ color, roughness: 0.85, metalness: 0 }, o || {}));
+  }
   function mesh(geo, mat, x, y, z, parent) {
     const m = new THREE.Mesh(geo, mat);
     m.position.set(x || 0, y || 0, z || 0);
@@ -310,7 +318,7 @@
     const tex = new THREE.CanvasTexture(floorCanvas(opts.floorRes));
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.anisotropy = opts.anisotropy || 1;
-    const floorMat = new THREE.MeshStandardMaterial({ map: tex, bumpMap: tex, bumpScale: 2.2, roughness: 0.92, metalness: 0 });
+    const floorMat = std('#ffffff', { map: tex, bumpMap: tex, bumpScale: 2.2, roughness: 0.92 });
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(half * 2, half * 2), floorMat);
     floor.rotation.x = -Math.PI / 2;
     floor.receiveShadow = true;
@@ -362,7 +370,7 @@
     const runeTex = new THREE.CanvasTexture(runeCv);
     runeTex.colorSpace = THREE.SRGBColorSpace;
     mesh(new THREE.CylinderGeometry(2.55, 2.7, 0.14, 40), std('#6e5c48'), 0, 0.07, 0, plat).castShadow = false;
-    const disc = new THREE.Mesh(new THREE.CircleGeometry(2.0, 40), new THREE.MeshStandardMaterial({ color: '#2a1a40', emissive: '#ffffff', emissiveMap: runeTex, emissiveIntensity: 1.1, map: runeTex, roughness: 0.35 }));
+    const disc = new THREE.Mesh(new THREE.CircleGeometry(2.0, 40), std('#2a1a40', { emissive: '#ffffff', emissiveMap: runeTex, emissiveIntensity: 1.1, map: runeTex, roughness: 0.35 }));
     disc.rotation.x = -Math.PI / 2; disc.position.y = 0.145; disc.receiveShadow = true;
     plat.add(disc);
     const bollards = [];

@@ -13,12 +13,13 @@
 
   const PITCH = (60 * Math.PI) / 180; // inclinação da câmera (90 = vista de cima)
   const FOV = 30;
-  const MODEL_SCALE = 1.4; // modelos um pouco maiores que a física, como nos jogos do gênero
+  const MODEL_SCALE = 1.05; // modelos um pouco maiores que a física, como nos jogos do gênero
 
   let renderer, scene, camera, composer, bloom, sun, hemi, arena, glCanvas;
   let fx, particles, projPool, dynLights, orbObj, capsuleObjs, ringWall, models;
   let Q, width = 1, height = 1, pixelRatio = 1;
   let lastGame = null;
+  let dprScale = 1, frameN = 0, slowT = 0, lastNow = 0;
   const tmpV = new THREE.Vector3();
   const WHITE = new THREE.Color('#ffffff');
   const ray = new THREE.Raycaster();
@@ -34,17 +35,25 @@
   V.init = function (canvas, touch) {
     glCanvas = canvas;
     const lowEnd = touch || (navigator.hardwareConcurrency || 8) <= 4;
+    // Celular: resolução 1x, sem bloom, sem luzes pontuais, materiais simples e
+    // sombra atualizada um quadro sim, um não. A resolução ainda cai sozinha se o
+    // aparelho não aguentar 60 quadros por segundo.
     Q = {
-      maxDpr: touch ? 1.5 : 2,
-      shadow: lowEnd ? 1024 : 2048,
+      maxDpr: touch ? 1 : 2,
+      shadow: touch ? 1024 : lowEnd ? 1024 : 2048,
+      shadowEvery: touch ? 2 : 1,
       floorRes: touch ? 2048 : 4096,
-      fxRes: touch ? 1024 : 1536,
-      bloom: true,
-      maxLights: touch ? 2 : 5,
-      maxParticles: 1500,
+      fxRes: touch ? 640 : 1536,
+      bloom: !touch,
+      maxLights: touch ? 0 : 5,
+      maxParticles: touch ? 600 : 1500,
+      cheap: touch,
     };
     const qp = new URLSearchParams(location.search).get('q');
-    if (qp === 'low') Object.assign(Q, { maxDpr: 1, shadow: 0, floorRes: 2048, fxRes: 768, bloom: false, maxLights: 0 });
+    if (qp === 'low') Object.assign(Q, { maxDpr: 0.75, shadow: 0, floorRes: 2048, fxRes: 512, bloom: false, maxLights: 0, cheap: true });
+    if (qp === 'high') Object.assign(Q, { maxDpr: 2, shadow: 2048, shadowEvery: 1, fxRes: 1536, bloom: true, maxLights: 5, cheap: false });
+    PR.Arena3D.cheap = Q.cheap;
+    dprScale = 1;
 
     renderer = new THREE.WebGLRenderer({ canvas, antialias: !touch, powerPreference: 'high-performance' });
     renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -52,6 +61,7 @@
     renderer.toneMappingExposure = 1.0;
     renderer.shadowMap.enabled = Q.shadow > 0;
     renderer.shadowMap.type = THREE.PCFShadowMap;
+    renderer.shadowMap.autoUpdate = false;
 
     scene = new THREE.Scene();
     const sky = new THREE.Color('#2c4a4e');
@@ -101,7 +111,7 @@
   V.resize = function (w, h) {
     if (!renderer) return;
     width = Math.max(1, w); height = Math.max(1, h);
-    pixelRatio = Math.min(window.devicePixelRatio || 1, Q.maxDpr);
+    pixelRatio = Math.min(window.devicePixelRatio || 1, Q.maxDpr) * dprScale;
     renderer.setPixelRatio(pixelRatio);
     renderer.setSize(width, height, false);
     camera.aspect = width / height;
@@ -491,6 +501,8 @@
       mt.opacity = op;
       mt.transparent = op < 0.999;
     }
+    const solid = alpha > 0.99;
+    if (m.outlineOn !== solid) { m.outlineOn = solid; for (const o of m.outlines) o.visible = solid; }
     const evoGlow = attach(m, 'evo', () => { const sp = PR.Arena3D.glowSprite('#ffffff', 3, 1.5); sp.position.y = 0.7; return sp; });
     evoGlow.visible = !!evolving;
     if (evolving) evoGlow.scale.setScalar(2 + (e.channel.t / e.channel.duration) * 2.5);
@@ -531,7 +543,10 @@
       models.clear();
       lastGame = g;
     }
+    adapt();
     placeCamera(g);
+    frameN++;
+    if (renderer.shadowMap.enabled && frameN % Q.shadowEvery === 0) renderer.shadowMap.needsUpdate = true;
     for (const m of models.values()) m.used = false;
     for (const f of g.fighters) updateFighter(g, f);
     for (const d of g.decoys) updateFighter(g, d);
@@ -542,6 +557,20 @@
     drawFx(g);
     if (composer) composer.render(); else renderer.render(scene, camera);
   };
+
+  // Qualidade automática: se os quadros demoram demais por ~2 s, baixa a resolução.
+  function adapt() {
+    const now = performance.now();
+    const dt = lastNow ? now - lastNow : 16;
+    lastNow = now;
+    if (dt > 200) return; // aba voltou de segundo plano
+    if (dt > 24) slowT += dt; else slowT = Math.max(0, slowT - dt * 0.5);
+    if (slowT > 2000 && dprScale > 0.7) {
+      dprScale = Math.max(0.7, dprScale - 0.15);
+      slowT = 0;
+      V.resize(width, height);
+    }
+  }
 
   // imagem do quadro atual (para testes automáticos)
   V.snapshot = function () { return glCanvas.toDataURL('image/jpeg', 0.85); };

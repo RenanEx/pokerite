@@ -20,6 +20,26 @@
   };
   M3.G = G;
 
+  // Estilo anime: sombreado em faixas (toon) + contorno escuro (casco invertido).
+  const toonRamp = (() => {
+    const t = new THREE.DataTexture(new Uint8Array([90, 90, 90, 255, 175, 175, 175, 255, 255, 255, 255, 255]), 3, 1, THREE.RGBAFormat);
+    t.minFilter = t.magFilter = THREE.NearestFilter;
+    t.generateMipmaps = false;
+    t.needsUpdate = true;
+    return t;
+  })();
+  const OUTLINE_W = 0.018; // espessura do contorno em metros
+  const outlineMat = new THREE.ShaderMaterial({
+    uniforms: { color: { value: new THREE.Color('#1a1410') } },
+    vertexShader: `uniform float w; void main(){
+        vec3 sc = vec3(length(modelMatrix[0].xyz), length(modelMatrix[1].xyz), length(modelMatrix[2].xyz));
+        vec3 p = position + normal * (${OUTLINE_W.toFixed(3)} / max(sc, vec3(1e-3)));
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0); }`,
+    fragmentShader: 'uniform vec3 color; void main(){ gl_FragColor = vec4(color, 1.0); }',
+    side: THREE.BackSide,
+  });
+  M3.outlineMat = outlineMat;
+
   function lightning() {
     // cauda em raio do Pikachu (perfil em zigue-zague extrudado)
     const s = new THREE.Shape();
@@ -64,7 +84,9 @@
     function mat(color, o) {
       const key = color + JSON.stringify(o || {});
       if (matCache.has(key)) return matCache.get(key);
-      const m = new THREE.MeshStandardMaterial(Object.assign({ color, roughness: 0.62, metalness: 0.02 }, o || {}));
+      const opts = Object.assign({ color, gradientMap: toonRamp }, o || {});
+      delete opts.roughness; delete opts.metalness; delete opts.flatShading;
+      const m = new THREE.MeshToonMaterial(opts);
       m.userData.baseEmissive = m.emissive.clone();
       m.userData.baseOpacity = m.opacity;
       mats.push(m);
@@ -78,6 +100,13 @@
       if (rot) m.rotation.set(rot[0] || 0, rot[1] || 0, rot[2] || 0);
       m.castShadow = true;
       parent.add(m);
+      const big = Math.max(m.scale.x, m.scale.y, m.scale.z);
+      if (!(o && o.transparent) && big > 0.035) {
+        const ol = new THREE.Mesh(geo, outlineMat);
+        ol.castShadow = false;
+        ol.userData.outline = true;
+        m.add(ol);
+      }
       return m;
     }
     function group(parent, pos) {
@@ -88,6 +117,7 @@
     }
     // olho: esclera opcional, íris e brilho
     function eye(parent, x, y, z, r, iris, sclera) {
+      r *= 1.25; // olhos maiores, mais "anime"
       const side = Math.sign(z) || 1;
       const g = group(parent, [x, y, z]);
       g.rotation.y = -side * 0.5;
@@ -327,8 +357,11 @@
   M3.build = function (artKey) {
     const B = Builder();
     (builders[artKey] || builders.dummy)(B);
+    if (B.parts.head) B.parts.head.scale.multiplyScalar(1.12); // cabeça maior (proporção chibi)
     B.root.traverse((o) => { if (o.isMesh && o.castShadow !== false) o.receiveShadow = false; });
-    return { root: B.root, parts: B.parts, mats: B.mats, art: artKey };
+    const outlines = [];
+    B.root.traverse((o) => { if (o.userData.outline) outlines.push(o); });
+    return { root: B.root, parts: B.parts, mats: B.mats, outlines, art: artKey };
   };
 
   // Animação procedural: respiração, passos, cauda, asas, gás.

@@ -115,16 +115,14 @@
     return { x: n.x * range, y: n.y * range };
   }
 
-  // Sem trava no alvo: um toque usa a direção para onde o Pokémon está virado
-  // (a do analógico). Só o ataque básico tem uma ajuda leve: se houver um alvo a
-  // até ~10° dessa direção, o tiro vai nele.
-  function assist(g, f, dir, range, maxAng) {
-    let best = null, bestA = maxAng;
+  // Golpes sem trava no alvo: um toque usa a direção para onde o Pokémon está virado
+  // (a do analógico). Só o ataque básico trava no alvo: mira sozinho no inimigo mais
+  // perto dentro do alcance (pedido do Renan, 2026-12-19). Arrastar o botão ainda mira à mão.
+  function lockTarget(g, f, range) {
+    let best = null, bestD = range;
     for (const t of g.targetsFor(f)) {
       const d = U.dist(f, t);
-      if (d > range + 1) continue;
-      const a = Math.abs(U.angDiff(dir, Math.atan2(t.y - f.y, t.x - f.x)));
-      if (a < bestA) { bestA = a; best = t; }
+      if (d < bestD) { bestD = d; best = t; }
     }
     return best;
   }
@@ -180,7 +178,7 @@
       const m1 = !!(a && a.slot === 'm1');
       if (!aim && m1) {
         const ab = f.def.abilities.m1;
-        const t = assist(g, f, Touch.facing, ab.range || 6, 0.18);
+        const t = lockTarget(g, f, (ab.range || 6) + 2.5);
         aim = t ? { x: t.x, y: t.y } : facingPoint(f, Touch.facing, ab);
       }
       if (!aim) aim = { x: f.x + Math.cos(Touch.facing) * 3, y: f.y + Math.sin(Touch.facing) * 3 };

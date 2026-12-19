@@ -11,7 +11,8 @@ arena com luz do sol, sombras, brilho (bloom), braseiros, estandartes e palmeira
 como modelos 3D montados no código (`src/art3d/`). A lógica do jogo continua a mesma; o HUD
 segue em 2D por cima.
 
-- `?gfx=2d` volta ao desenho 2D antigo. `?q=low` desliga sombras e brilho (aparelhos fracos).
+- `?gfx=2d` volta ao desenho 2D antigo. `?q=low` deixa ainda mais leve; `?q=high` liga tudo no celular.
+- No celular o jogo já sai no modo leve (sem bloom e sem luzes extras) e baixa a resolução sozinho se travar.
 - `dev/modelos.html` mostra todos os modelos lado a lado (abrir por um servidor local).
 - Os modelos de código são provisórios: dá para trocar por modelos `.glb` feitos no Blender
   sem mexer na lógica.
