@@ -13,6 +13,7 @@
   <link rel="apple-touch-icon" href="icons/icon-192.png" />
   <title>Pokerite — protótipo de combate</title>
   <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/online.css" />
 </head>
 <body>
   <canvas id="game"></canvas>
@@ -31,6 +32,7 @@
             <button data-v="bot" class="on">Contra o bot</button>
             <button data-v="versus">2 jogadores (mesmo PC)</button>
             <button data-v="training">Treino (boneco)</button>
+            <button data-v="online">Online</button>
           </div>
         </div>
         <div class="group" id="diffGroup">
@@ -64,6 +66,43 @@
       <p class="fine">Projeto pessoal de fã para fã.</p>
     </div>
   </div>
+
+  <div id="online" class="overlay hidden">
+    <div class="panel small">
+      <h2>Jogar online</h2>
+      <div id="onLogin">
+        <p class="hint" id="onNote"></p>
+        <div class="form">
+          <input id="onUser" placeholder="Nome de usuário" autocomplete="username" maxlength="16" autocapitalize="off" spellcheck="false" />
+          <input id="onPass" type="password" placeholder="Senha" autocomplete="current-password" />
+        </div>
+        <div class="actions">
+          <button id="onSignIn" class="primary">Entrar</button>
+          <button id="onSignUp">Criar conta</button>
+        </div>
+        <div id="onGoogleBox">
+          <div class="or"><span>ou</span></div>
+          <div class="actions"><button id="onGoogle" class="google"><span class="g">G</span> Entrar com Google</button></div>
+        </div>
+      </div>
+      <div id="onLobby" class="hidden">
+        <p class="who">Olá, <b id="onName"></b> · <button id="onLogout" class="link">sair</button></p>
+        <p class="hint">Seu Pokémon: <b id="onChar"></b> (escolha em Jogador 1, no menu)</p>
+        <div class="actions">
+          <button id="onQueue" class="primary">Procurar partida</button>
+          <button id="onCreate">Criar sala com amigo</button>
+        </div>
+        <div class="join">
+          <input id="onCode" placeholder="Código" maxlength="4" autocapitalize="characters" spellcheck="false" />
+          <button id="onJoin">Entrar na sala</button>
+        </div>
+      </div>
+      <p id="onStatus" class="status"></p>
+      <div class="actions"><button id="onBack">Voltar ao menu</button></div>
+    </div>
+  </div>
+
+  <div id="netinfo" class="hidden"></div>
 
   <div id="rotate" class="overlay">
     <div class="rotate-box">
@@ -112,6 +151,11 @@
   <script src="src/characters/geodude.js"></script>
   <script src="src/characters/abra.js"></script>
   <script src="src/characters/pidgey.js"></script>
+  <!-- rede (partida online) -->
+  <script src="src/net/codec.js"></script>
+  <script src="src/net/config.js"></script>
+  <script src="src/net/auth.js"></script>
+  <script src="src/net/online.js"></script>
   <!-- IA -->
   <script src="src/ai/bot.js"></script>
   <!-- arte -->
@@ -124,6 +168,7 @@
   <script src="src/ui/hud.js"></script>
   <script src="src/ui/touch.js"></script>
   <script src="src/ui/menu.js"></script>
+  <script src="src/ui/onlineMenu.js"></script>
   <script src="src/main.js"></script>
 </body>
 </html>

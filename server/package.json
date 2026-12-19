@@ -1,0 +1,16 @@
+{
+  "name": "pokerite-server",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Servidor de partidas online do Pokerite (autoritativo, WebSocket)",
+  "main": "index.js",
+  "type": "commonjs",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node index.js",
+    "test": "node test/smoke.js"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}

@@ -17,7 +17,8 @@
 
   class Game {
     /**
-     * opts: { mode: 'bot'|'versus'|'training', p1: charId, p2: charId, difficulty: 'easy'|'normal'|'hard' }
+     * opts: { mode: 'bot'|'versus'|'training'|'online', p1: charId, p2: charId, difficulty: 'easy'|'normal'|'hard',
+     *         controllers?: [c1, c2], names?: [n1, n2], localIndex?: 0|1 }  (os três últimos: partida online)
      */
     constructor(opts) {
       this.opts = opts;
@@ -30,17 +31,27 @@
       this.events = [];
       this.lastRoundWinner = -1;
 
-      const P1 = PR.Touch && PR.Touch.enabled ? new PR.Controllers.TouchController(this) : new PR.Controllers.MouseKeyboardController(this);
-      const f1 = new PR.Fighter(PR.Characters.get(opts.p1), 0, 0, P1, 'Jogador 1');
-      let c2;
-      let name2 = 'Bot';
-      if (opts.mode === 'versus') { c2 = new PR.Controllers.Keyboard2Controller(this); name2 = 'Jogador 2'; }
-      else if (opts.mode === 'training') { c2 = new PR.AI.DummyController(this); name2 = 'Boneco'; }
-      else c2 = new PR.AI.BotController(this, opts.difficulty || 'normal');
-      const f2 = new PR.Fighter(PR.Characters.get(opts.p2), 1, 1, c2, name2);
-      if (c2.bind) c2.bind(f2);
+      let f1, f2;
+      if (opts.controllers) {
+        // partida online: os controles vêm de fora (rede no servidor, toque/teclado no cliente)
+        const names = opts.names || ['Jogador 1', 'Jogador 2'];
+        f1 = new PR.Fighter(PR.Characters.get(opts.p1), 0, 0, opts.controllers[0], names[0]);
+        f2 = new PR.Fighter(PR.Characters.get(opts.p2), 1, 1, opts.controllers[1], names[1]);
+      } else {
+        const P1 = PR.Touch && PR.Touch.enabled ? new PR.Controllers.TouchController(this) : new PR.Controllers.MouseKeyboardController(this);
+        f1 = new PR.Fighter(PR.Characters.get(opts.p1), 0, 0, P1, 'Jogador 1');
+        let c2;
+        let name2 = 'Bot';
+        if (opts.mode === 'versus') { c2 = new PR.Controllers.Keyboard2Controller(this); name2 = 'Jogador 2'; }
+        else if (opts.mode === 'training') { c2 = new PR.AI.DummyController(this); name2 = 'Boneco'; }
+        else c2 = new PR.AI.BotController(this, opts.difficulty || 'normal');
+        f2 = new PR.Fighter(PR.Characters.get(opts.p2), 1, 1, c2, name2);
+        if (c2.bind) c2.bind(f2);
+      }
       this.fighters = [f1, f2];
       this.humans = this.fighters.filter((f) => f.controller.kind === 'human');
+      // lutador de quem está jogando neste aparelho (HUD e botões de toque)
+      this.local = this.fighters[opts.localIndex || 0];
       this.startRound();
     }
 

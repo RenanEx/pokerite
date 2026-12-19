@@ -30,7 +30,23 @@
         if (p && p.then) p.then(lock).catch(() => {}); else lock();
       } catch (_) { /* sem suporte (iPhone): usa o aviso de girar a tela */ }
     },
+    // partida online: o servidor simula, este aparelho manda comandos e desenha
+    startOnline(start) {
+      PR.Menu.hide();
+      PR.Menu.hidePause();
+      PR.Menu.hideResults();
+      app.game = PR.Online.makeGame(start);
+      app.game.camera.resize(canvas.clientWidth, canvas.clientHeight);
+      app.running = true;
+      app.resultsShown = false;
+      PR.Touch.reset();
+      document.body.classList.add('ingame');
+      document.getElementById('netinfo').classList.remove('hidden');
+      if (PR.Touch.enabled) app.goFullscreen();
+      canvas.focus();
+    },
     toMenu() {
+      document.getElementById('netinfo').classList.add('hidden');
       document.body.classList.remove('ingame');
       app.running = false;
       app.game = null;
@@ -38,7 +54,7 @@
     },
     togglePause(force) {
       const g = app.game;
-      if (!g || g.state === 'matchEnd') return;
+      if (!g || g.state === 'matchEnd' || g.online) return; // online não pausa
       g.paused = force != null ? force : !g.paused;
       PR.Touch.reset();
       if (g.paused) PR.Menu.showPause(g); else PR.Menu.hidePause();
@@ -74,13 +90,14 @@
     if (g && app.running) {
       acc += dt;
       while (acc >= STEP) {
-        g.update(STEP);
+        if (g.online) PR.Online.step(g, STEP); else g.update(STEP);
         PR.Input.endFrame();
         PR.Touch.endFrame();
         acc -= STEP;
       }
       if (PR.Touch.pausePressed) { PR.Touch.pausePressed = false; app.togglePause(); }
       Art.render(ctx, g, dpr);
+      if (g.online) netinfo.textContent = `Online · ${PR.Online.ping} ms`;
       if (g.state === 'matchEnd' && !app.resultsShown) { app.resultsShown = true; setTimeout(() => PR.Menu.showResults(g), 600); }
     } else {
       PR.Input.endFrame();
@@ -89,8 +106,10 @@
     requestAnimationFrame(frame);
   }
   const Art = PR.Art;
+  const netinfo = document.getElementById('netinfo');
 
   PR.Menu.bind(app);
+  PR.OnlineMenu.bind(app);
   // Atalho para testes: index.html?mode=bot&p1=pikachu&p2=charmander&difficulty=hard
   const q = new URLSearchParams(location.search);
   if (q.get('mode')) {

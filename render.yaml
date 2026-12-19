@@ -1,0 +1,17 @@
+# Blueprint do Render: publica o servidor de partidas online (pasta server/).
+# No Render: New > Blueprint > escolha o repositório pokerite. Passo a passo em docs/ONLINE.md.
+services:
+  - type: web
+    name: pokerite-server
+    runtime: node
+    plan: free
+    region: virginia # o mais perto do Brasil entre as opções do Render
+    branch: claude/project-thread-j46wo6
+    buildCommand: npm install --prefix server
+    startCommand: node server/index.js
+    healthCheckPath: /
+    envVars:
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_ANON_KEY
+        sync: false

@@ -29,7 +29,7 @@
       drawBar(ctx, g, g.fighters[0], W * 0.27, H - 16 * scale, scale, P1_KEYS);
       drawBar(ctx, g, g.fighters[1], W * 0.73, H - 16 * scale, scale, P2_KEYS);
     } else {
-      drawBar(ctx, g, g.fighters[0], W / 2, H - 16 * scale, scale, P1_KEYS);
+      drawBar(ctx, g, g.local || g.fighters[0], W / 2, H - 16 * scale, scale, P1_KEYS);
     }
     drawBanners(ctx, g, W, H, scale);
     if (PR.Input.down('Tab')) drawStats(ctx, g, W, H, scale);
