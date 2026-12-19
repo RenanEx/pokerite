@@ -7,13 +7,15 @@
       stun: 0, root: 0, sleep: 0, paralyze: 0, paralyzeCast: false, soaked: 0,
       invuln: 0, block: 0, reflect: 0, stunImmune: 0, blind: 0,
       slows: [], burn: null, poison: null, seed: null, shield: null,
-      soakStacks: 0, soakTimer: 0,
+      soakStacks: 0, soakTimer: 0, frozen: 0,
     };
   }
 
   class Fighter {
     constructor(def, team, slot, controller, name) {
+      this.baseDef = def;
       this.def = def;
+      this.stage = 0; // estágio de evolução (0 = forma inicial), mantido entre rounds
       this.team = team;
       this.slot = slot;
       this.controller = controller;
@@ -22,7 +24,6 @@
       this.maxHp = def.hp;
       this.ult = 0;
       this.evo = 0; // barra de evolução (0 a 100), mantida entre rounds
-      this.evolved = false;
       this.isFighter = true;
       this.stats = { dealt: 0, healed: 0, taken: 0, shots: 0, hits: 0 };
       this.resetRound(0, 0);
@@ -67,12 +68,20 @@
       return Math.min(0.7, total);
     }
 
-    get form() { return this.evolved && this.def.evo ? this.def.evo : null; }
-    get displayName() { return this.form ? this.form.name : this.def.name; }
+    get evolved() { return this.stage > 0; }
+    get displayName() { return this.def.name; }
+    // troca para a forma do estágio (vida, golpes, modelo e tipo vêm da forma)
+    setStage(n) {
+      const st = this.baseDef.stages ? this.baseDef.stages[n] : null;
+      if (!st) return;
+      this.stage = n;
+      this.def = st;
+      this.maxHp = st.hp;
+    }
     get artKey() { return this.def.art; }
 
     moveSpeed() {
-      let sp = this.def.speed * (this.evolved ? PR.Config.EVO_SPEED : 1) * (1 - this.slowAmount());
+      let sp = this.def.speed * (1 - this.slowAmount());
       if (this.extra.hasteUntil > (this.extra.now || 0)) sp *= this.extra.hasteMult || 1;
       if (this.casting) sp *= this.casting.moveMult;
       if (this.channel) sp *= this.channel.moveMult;
@@ -81,7 +90,8 @@
 
     statusList() {
       const s = this.s, out = [];
-      if (s.stun > 0) out.push('stun');
+      if (s.frozen > 0) out.push('frozen');
+      else if (s.stun > 0) out.push('stun');
       if (s.blind > 0) out.push('blind');
       if (s.sleep > 0) out.push('sleep');
       if (s.root > 0) out.push('root');

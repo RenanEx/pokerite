@@ -12,8 +12,15 @@
     hp: 140,
     speed: 4.4,
     art: 'pikachu',
+    cry: { text: 'Pika pika! Pikachuuu!', pitch: 1.9, rate: 1.2 },
     types: ['electric'],
-    evo: { name: 'Raichu' },
+    evos: [{
+      name: 'Raichu', art: 'raichu', hp: 185, speed: 4.5, scale: 1.25, cry: { text: 'Rai-chu!', pitch: 1.1, rate: 1 },
+      abilities: {
+        e: PR.Kit.beam({ name: 'Raio', el: 'electric', len: 8.5, width: 0.8, dmg: 18, cast: 0.25, cd: 9, fx: 'electric', on: { paralyze: 2 } }),
+        r: PR.Kit.strike({ name: 'Supertrovão', el: 'electric', range: 10, r: 3, delay: 0.7, pulses: 3, gap: 0.25, dmg: 22, fx: 'thunder', on: { stun: 0.6 } }),
+      },
+    }],
     passive: {
       name: 'Estática',
       desc: 'Quem acerta Pikachu com golpe corpo a corpo tem 20% de chance de ficar Paralisado',

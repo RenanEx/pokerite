@@ -103,9 +103,9 @@
     ctx.fillText(`ENERGIA ${Math.floor(f.energy)}`, bx + 3 * s, y + 47 * s);
     ctx.fillStyle = '#fff3cf';
     ctx.fillText(`ULT ${Math.floor(f.ult)}%`, bx + 3 * s, y + 57 * s);
-    if (f.def.evo && !f.evolved) {
+    if (f.def.evo) {
       ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(bx, y + 60 * s, bw, 3 * s);
-      ctx.fillStyle = g.round >= C.EVO_MIN_ROUND ? '#7dffb0' : '#4a8a68'; ctx.fillRect(bx, y + 60 * s, bw * f.evo / 100, 3 * s);
+      ctx.fillStyle = g.round >= g.evoRound(f) ? '#7dffb0' : '#4a8a68'; ctx.fillRect(bx, y + 60 * s, bw * f.evo / 100, 3 * s);
     }
     ctx.textAlign = 'center';
   }
@@ -113,7 +113,7 @@
   function drawBar(ctx, g, f, cx, bottom, s, keys) {
     const slots = PR.SLOTS;
     const size = 54 * s, gap = 8 * s;
-    const n = slots.length + (f.def.evo ? 1 : 0);
+    const n = slots.length + (f.baseDef.evo ? 1 : 0);
     const total = n * size + (n - 1) * gap;
     let x = cx - total / 2;
     const y = bottom - size;
@@ -170,20 +170,20 @@
       x += size + gap;
     }
     // evolução
-    if (f.def.evo) {
-      const ready = g.canEvolve(f), locked = g.round < C.EVO_MIN_ROUND;
+    if (f.baseDef.evo) {
+      const ready = g.canEvolve(f), done = !f.def.evo, locked = !done && g.round < g.evoRound(f);
       ctx.fillStyle = 'rgba(12,14,22,0.85)';
       rr(ctx, x - 3 * s, y - 3 * s, size + 6 * s, size + 6 * s, 10 * s); ctx.fill();
       ctx.fillStyle = ready ? '#f4fff8' : 'rgba(40,70,55,0.9)';
       rr(ctx, x, y, size, size, 8 * s); ctx.fill();
       ctx.fillStyle = '#7dffb0';
-      const k = f.evolved ? 1 : f.evo / 100;
+      const k = done ? 1 : f.evo / 100;
       rr(ctx, x, y + size * (1 - k), size, size * k, 8 * s); ctx.globalAlpha = ready ? 0.0 : 0.35; ctx.fill(); ctx.globalAlpha = 1;
       ctx.fillStyle = ready ? '#0b3a22' : '#dfe';
       ctx.font = `800 ${9.5 * s}px system-ui, sans-serif`;
-      ctx.fillText(f.evolved ? f.def.evo.name : 'Evoluir', x + size / 2, y + size * 0.42, size - 4);
+      ctx.fillText(done ? f.def.name : f.def.evo.name, x + size / 2, y + size * 0.42, size - 4);
       ctx.font = `800 ${11 * s}px system-ui, sans-serif`;
-      ctx.fillText(f.evolved ? '✓' : locked ? `round ${C.EVO_MIN_ROUND}` : Math.floor(f.evo) + '%', x + size / 2, y + size * 0.72, size - 4);
+      ctx.fillText(done ? '✓' : locked ? `round ${g.evoRound(f)}` : Math.floor(f.evo) + '%', x + size / 2, y + size * 0.72, size - 4);
       ctx.fillStyle = 'rgba(12,14,22,0.92)';
       ctx.font = `800 ${10 * s}px system-ui, sans-serif`;
       const kw = Math.max(20 * s, ctx.measureText(keys.evo).width + 8 * s);

@@ -13,7 +13,20 @@
     hp: 190,
     speed: 4.35,
     art: 'machop',
-    evo: { name: 'Machoke' },
+    cry: { text: 'Ma-chop!', pitch: 1.4, rate: 1.1 },
+    evos: [
+      {
+        name: 'Machoke', art: 'machoke', hp: 225, scale: 1.2, cry: { text: 'Ma-choke!', pitch: 1.0, rate: 1 },
+        abilities: { m2: PR.Kit.melee({ name: 'Golpe Cruzado', el: 'fighting', dmg: 18, len: 2.6, half: 0.8, cd: 4.5, fx: 'crosschop', on: { stun: 0.4 } }) },
+      },
+      {
+        name: 'Machamp', art: 'machamp', hp: 270, scale: 1.4, cry: { text: 'Ma-champ!', pitch: 0.6, rate: 0.9 },
+        abilities: {
+          m1: PR.Kit.melee({ name: 'Socos Quádruplos', el: 'fighting', dmg: 5.5, cd: 0.28, fx: 'punch' }),
+          r: PR.Kit.slam({ name: 'Combate Corpo a Corpo', el: 'fighting', r: 2.8, pulses: 4, gap: 0.18, dmg: 13, fx: 'punches', follow: true, on: { knock: 0.6 } }),
+        },
+      },
+    ],
     passive: {
       name: 'Garra',
       desc: 'Com qualquer efeito negativo (queimando, envenenado, paralisado, lento), causa +20% de dano',

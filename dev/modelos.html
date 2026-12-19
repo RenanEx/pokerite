@@ -1,18 +1,26 @@
-<!-- Vitrine dos modelos (abrir por um servidor local: /dev/modelos.html?estilo=lowpoly&yaw=0.6&pitch=0.5; estilo = 2d, lowpoly ou anime) -->
-<!DOCTYPE html><html><body style="margin:0"><canvas id="gl" style="width:100vw;height:100vh;display:block"></canvas>
+<!-- Vitrine dos modelos (abrir por um servidor local).
+  /dev/modelos.html?k=charmander,charmeleon,charizard&yaw=-0.5&pitch=0.35&cols=6
+  sem k = todos os modelos; estilo = 2d, lowpoly ou anime -->
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>body{margin:0;background:#2c4a4e;font:12px system-ui;color:#fff}#lab{position:fixed;inset:0;pointer-events:none}#lab div{position:absolute;transform:translateX(-50%);text-shadow:0 1px 2px #000;font-weight:700}</style></head><body><canvas id="gl" style="width:100vw;height:100vh;display:block"></canvas><div id="lab"></div>
 <script src="../vendor/three.bundle.min.js"></script><script>window.PR={Art:{}};</script>
 <script src="../src/core/util.js"></script><script src="../src/game/config.js"></script>
 <script src="../src/art/characters.js"></script><script src="../src/art/characters2.js"></script>
-<script src="../src/art3d/models.js"></script><script src="../src/art3d/arena3d.js"></script>
+<script src="../src/art3d/models.js"></script><script src="../src/art3d/models-evo.js"></script><script src="../src/art3d/models-new.js"></script><script src="../src/art3d/models-new2.js"></script><script src="../src/art3d/arena3d.js"></script>
 <script>
-const T=THREE, r=new T.WebGLRenderer({canvas:document.getElementById('gl'),antialias:true});
-r.setSize(innerWidth,innerHeight,false); r.toneMapping=T.ACESFilmicToneMapping; r.shadowMap.enabled=true;
+const T=THREE, Q=new URLSearchParams(location.search), r=new T.WebGLRenderer({canvas:document.getElementById('gl'),antialias:true});
+r.setSize(innerWidth,innerHeight,false); r.toneMapping=T.ACESFilmicToneMapping; r.shadowMap.enabled=true; r.outputColorSpace=T.SRGBColorSpace;
 const s=new T.Scene(); s.background=new T.Color('#2c4a4e');
-s.add(new T.HemisphereLight('#bfe0ff','#6a5034',1.25)); const d=new T.DirectionalLight('#ffe0b0',2.6); d.position.set(-6,10,8); d.castShadow=true; s.add(d);
-const fl=new T.Mesh(new T.PlaneGeometry(40,40),new T.MeshStandardMaterial({color:'#b08a60'})); fl.rotation.x=-Math.PI/2; fl.receiveShadow=true; s.add(fl);
-const keys=['pikachu','charmander','squirtle','bulbasaur','gastly','machop','geodude','abra','pidgey'];
-const yaw = +(new URLSearchParams(location.search).get('yaw')||0.6);
-keys.forEach((k,i)=>{const m=PR.Models3D.build(k); m.phase=0; m.root.position.set((i%5)*2.2-4.4,0,Math.floor(i/5)*2.4-1.2); m.root.rotation.y=yaw; PR.Models3D.animate(m,{t:0.3,moving:false,walk:0,flame:1,attack:0}); s.add(m.root);});
-const c=new T.PerspectiveCamera(30,innerWidth/innerHeight,0.1,100); const pitch=+(new URLSearchParams(location.search).get('pitch')||0.5); c.position.set(0,Math.sin(pitch)*14,Math.cos(pitch)*14); c.lookAt(0,0.5,0);
-r.render(s,c);
+s.add(new T.HemisphereLight('#bfe0ff','#6a5034',1.25)); const d=new T.DirectionalLight('#ffe0b0',2.6); d.position.set(-6,10,8); d.castShadow=true; d.shadow.mapSize.set(2048,2048); Object.assign(d.shadow.camera,{left:-20,right:20,top:20,bottom:-20}); s.add(d);
+const fl=new T.Mesh(new T.PlaneGeometry(80,80),new T.MeshStandardMaterial({color:'#b08a60'})); fl.rotation.x=-Math.PI/2; fl.receiveShadow=true; s.add(fl);
+const keys=(Q.get('k')||Object.keys(PR.Models3D.builders).filter(k=>k!=='dummy').join(',')).split(',');
+// cada modelo num quadro próprio (grade), câmera enquadrando o modelo
+const cols=+(Q.get('cols')||Math.min(6,keys.length)), rows=Math.ceil(keys.length/cols);
+const yaw=+(Q.get('yaw')||-0.6), pitch=+(Q.get('pitch')||0.3);
+const W=innerWidth/cols, H=innerHeight/rows; r.setScissorTest(true); r.autoClear=false;
+const c=new T.PerspectiveCamera(30,W/H,0.1,100); const lab=document.getElementById('lab');
+const ms=keys.map(k=>{const m=PR.Models3D.build(k); m.phase=0; m.root.rotation.y=yaw; PR.Models3D.animate(m,{t:0.3,moving:false,walk:0,flame:1,attack:0}); return m;});
+ms.forEach((m,i)=>{ s.add(m.root); const box=new T.Box3().setFromObject(m.root); const hgt=Math.max(1,box.max.y); const sz=Math.max(hgt, (box.max.x-box.min.x), (box.max.z-box.min.z));
+  const dist=sz*2.6+0.6; c.position.set(0,hgt*0.5+Math.sin(pitch)*dist,Math.cos(pitch)*dist); c.lookAt(0,hgt*0.45,0);
+  const x=(i%cols)*W, y=innerHeight-(Math.floor(i/cols)+1)*H; r.setViewport(x,y,W,H); r.setScissor(x,y,W,H); r.clear(); r.render(s,c); s.remove(m.root);
+  const el=document.createElement('div'); el.textContent=keys[i]; el.style.left=(x+W/2)+'px'; el.style.top=(innerHeight-y-H+4)+'px'; lab.appendChild(el); });
 </script></body></html>

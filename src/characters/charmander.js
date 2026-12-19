@@ -27,8 +27,21 @@
     hp: 155,
     speed: 4.0,
     art: 'charmander',
+    cry: { text: 'Char! Charmander!', pitch: 1.7, rate: 1.1 },
     types: ['fire'],
-    evo: { name: 'Charmeleon' },
+    evos: [
+      {
+        name: 'Charmeleon', art: 'charmeleon', hp: 190, scale: 1.2, cry: { text: 'Char-meleon!', pitch: 1.1, rate: 1 },
+        abilities: { e: PR.Kit.shot({ name: 'Fúria do Dragão', el: 'dragon', dmg: 18, range: 8, speed: 16, r: 0.42, cd: 10, fx: 'dragon', on: { knock: 2 } }) },
+      },
+      {
+        name: 'Charizard', art: 'charizard', types: ['fire', 'flying'], hp: 230, speed: 4.2, scale: 1.45, cry: { text: 'Chari-zaaard!', pitch: 0.55, rate: 0.85 },
+        abilities: {
+          space: PR.Kit.dash({ name: 'Voo', el: 'flying', dist: 7.5, jump: true, dur: 0.45, cd: 9, land: { r: 2.4, dmg: 16, on: { burn: [2, 2] }, fx: 'firequake' } }),
+          r: PR.Kit.slam({ name: 'Explosão de Chamas', el: 'fire', r: 4.6, dmg: 46, cast: 0.5, fx: 'eruption', on: { burn: [5, 4], knock: 2 } }),
+        },
+      },
+    ],
     passive: PR.Characters.lowHpBoost('Chama', EL, 'Fogo'),
     ai: { range: 4.6, aggression: 0.6 },
     abilities: {

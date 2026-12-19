@@ -15,6 +15,7 @@
   const FOV = 30;
   const MODEL_SCALE = 1.05; // modelos um pouco maiores que a física, como nos jogos do gênero
 
+  let lastVfx = 0;
   let renderer, scene, camera, composer, bloom, sun, hemi, arena, glCanvas;
   let fx, particles, projPool, dynLights, orbObj, capsuleObjs, ringWall, models;
   let Q, width = 1, height = 1, pixelRatio = 1;
@@ -91,6 +92,7 @@
     rimL.position.set(10, 8, -14);
     scene.add(rimL);
 
+    if (PR.VFX3D) PR.VFX3D.init(scene, Q);
     arena = PR.Arena3D.build(scene, { floorRes: Q.floorRes, maxLights: Q.maxLights, anisotropy: Math.min(8, renderer.capabilities.getMaxAnisotropy()) });
 
     buildFxLayer();
@@ -376,9 +378,10 @@
     let i = 0;
     const lightsUsed = [];
     for (const p of g.projectiles) {
+      const st = projStyle(p);
+      if (PR.VFX3D && PR.VFX3D.ready) { if (lightsUsed.length < dynLights.length && p.art !== 'rock' && p.art !== 'boulder') lightsUsed.push([p.x, p.y, st.color, p.r]); continue; }
       if (!projPool[i]) projPool[i] = V._newProj();
       const o = projPool[i++];
-      const st = projStyle(p);
       o.grp.visible = true;
       o.grp.position.set(p.x, 0.75, p.y);
       const rocky = p.art === 'rock' || p.art === 'boulder';
@@ -437,6 +440,8 @@
 
   function modelFor(e) {
     let m = models.get(e);
+    const wantArt = e.def ? e.def.art : 'dummy';
+    if (m && m.art !== wantArt) { scene.remove(m.root); models.delete(e); m = null; } // evoluiu: troca o modelo
     if (!m) {
       const art = e.def ? e.def.art : 'dummy';
       m = PR.Models3D.build(art);
@@ -468,7 +473,7 @@
     d = Math.atan2(Math.sin(d), Math.cos(d));
     m.yaw += d * 0.35;
     root.rotation.set(0, m.yaw, 0);
-    const sc = MODEL_SCALE * (evo ? 1.18 : 1);
+    const sc = MODEL_SCALE * ((e.def && e.def.scale) || 1);
     root.scale.setScalar(sc);
     const jump = e.dash && e.dash.jump ? Math.sin((e.dash.t / e.dash.dur) * Math.PI) * 0.9 : 0;
     root.position.y = jump;
@@ -546,6 +551,7 @@
       for (const m of models.values()) scene.remove(m.root);
       models.clear();
       lastGame = g;
+      lastVfx = g.clock;
     }
     adapt();
     placeCamera(g);
@@ -559,6 +565,12 @@
     arena.update(g.clock);
     drawParticles(g);
     drawFx(g);
+    if (PR.VFX3D && PR.VFX3D.ready) {
+      // tempo do jogo: efeitos congelam na pausa e seguem o ritmo da simulação
+      const vdt = Math.max(0, Math.min(0.1, g.clock - lastVfx));
+      lastVfx = g.clock;
+      PR.VFX3D.update(g, vdt, camera);
+    }
     if (composer) composer.render(); else renderer.render(scene, camera);
   };
 

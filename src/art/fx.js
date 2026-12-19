@@ -372,6 +372,34 @@
     },
   });
 
+  // áreas dos moldes (src/characters/kit.js): desenho simples no chão; o 3D faz o resto
+  zones.fxcone = function (ctx, z) {
+    const k = z.t / z.life;
+    conePath(ctx, z.x, z.y, z.angle, z.r, z.half);
+    ctx.fillStyle = U.hexA(z.color, 0.3 * (1 - k)); ctx.fill();
+  };
+  zones.fxring = function (ctx, z) {
+    if (z.t < z.delay) return;
+    const k = (z.t - z.delay) / z.life;
+    ctx.strokeStyle = U.hexA(z.color, 0.8 * (1 - k)); ctx.lineWidth = 0.18;
+    ctx.beginPath(); ctx.arc(z.x, z.y, z.r * (0.5 + 0.5 * k), 0, TAU); ctx.stroke();
+  };
+  zones.fxmark = function (ctx, z, g) {
+    if (z.t >= z.delay) return;
+    const k = z.t / Math.max(0.01, z.delay);
+    ctx.fillStyle = U.hexA(z.color, 0.12 + 0.12 * k); ctx.beginPath(); ctx.arc(z.x, z.y, z.r, 0, TAU); ctx.fill();
+    ctx.strokeStyle = U.hexA(z.color, 0.9); ctx.lineWidth = 0.07; ctx.beginPath(); ctx.arc(z.x, z.y, z.r, 0, TAU); ctx.stroke();
+    ctx.fillStyle = U.hexA(z.color, 0.3); ctx.beginPath(); ctx.arc(z.x, z.y, z.r * k, 0, TAU); ctx.fill();
+  };
+  zones.fxfield = function (ctx, z, g) {
+    const fade = Math.min(1, (z.life - z.t) / 0.4, z.t / 0.2);
+    const gr = ctx.createRadialGradient(z.x, z.y, z.r * 0.2, z.x, z.y, z.r);
+    gr.addColorStop(0, U.hexA(z.color, 0.32 * fade)); gr.addColorStop(1, U.hexA(z.color, 0.08 * fade));
+    ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(z.x, z.y, z.r, 0, TAU); ctx.fill();
+    ctx.strokeStyle = U.hexA(z.color, 0.6 * fade); ctx.lineWidth = 0.06; ctx.setLineDash([0.4, 0.25]);
+    ctx.beginPath(); ctx.arc(z.x, z.y, z.r, g.clock * 0.6, g.clock * 0.6 + TAU); ctx.stroke(); ctx.setLineDash([]);
+  };
+
   Art.drawZone = function (ctx, g, z) {
     const fn = zones[z.art];
     if (fn) fn(ctx, z, g);
@@ -409,13 +437,35 @@
     ctx.restore();
   };
 
+  beams.fxbeam = function (ctx, b) {
+    const k = b.t / b.life;
+    ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(b.angle);
+    ctx.fillStyle = U.hexA(b.color, 0.35 * (1 - k)); ctx.fillRect(0, -b.width / 2, b.len, b.width);
+    ctx.restore();
+  };
   Art.drawBeam = function (ctx, g, b) { const fn = beams[b.art]; if (fn) fn(ctx, b); };
 
   // Efeitos de canalização (lança-chamas, hidro bomba) e avisos de conjuração.
   Art.drawChannel = function (ctx, g, f) {
     const ch = f.channel;
     if (!ch) return;
-    if (ch.art === 'flamethrower') {
+    if (ch.art === 'beam' || ch.art === 'cone') {
+      const col = PR.Types.colors[ch.el] || '#fff';
+      if (ch.art === 'beam') {
+        ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(f.aim);
+        ctx.fillStyle = U.hexA(col, 0.3); ctx.fillRect(0.3, -ch.width / 2, ch.len, ch.width);
+        ctx.restore();
+      } else {
+        conePath(ctx, f.x, f.y, f.aim, ch.len * Math.min(1, ch.t / 0.15), ch.half);
+        ctx.fillStyle = U.hexA(col, 0.16); ctx.fill();
+      }
+      if (!PR.View3D || !PR.View3D.active) {
+        for (let i = 0; i < 3; i++) {
+          const a = f.aim + (ch.art === 'cone' ? U.rand(-ch.half, ch.half) * 0.8 : 0), sp = U.rand(8, 12);
+          g.particle({ x: f.x + Math.cos(a) * 0.5, y: f.y + Math.sin(a) * 0.5, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, color: col, life: ch.len / 11, size: U.rand(0.12, 0.22) });
+        }
+      }
+    } else if (ch.art === 'flamethrower') {
       const r = ch.len * Math.min(1, ch.t / 0.15);
       conePath(ctx, f.x, f.y, f.aim, r, ch.half);
       ctx.fillStyle = 'rgba(255,120,30,0.16)'; ctx.fill();
@@ -447,6 +497,11 @@
       ctx.fillStyle = U.hexA(color, 0.15); ctx.fillRect(0, -tg.width / 2, tg.len, tg.width);
       ctx.fillStyle = U.hexA(color, 0.3); ctx.fillRect(0, -tg.width / 2, tg.len * k, tg.width);
       ctx.strokeStyle = U.hexA(color, 0.8); ctx.lineWidth = 0.05; ctx.strokeRect(0, -tg.width / 2, tg.len, tg.width);
+    } else if (tg.shape === 'circle') {
+      const c = tg.self ? { x: f.x, y: f.y } : g.aimPoint(f, tg.range || 9);
+      ctx.fillStyle = U.hexA(color, 0.15); ctx.beginPath(); ctx.arc(c.x, c.y, tg.r, 0, TAU); ctx.fill();
+      ctx.fillStyle = U.hexA(color, 0.3); ctx.beginPath(); ctx.arc(c.x, c.y, tg.r * k, 0, TAU); ctx.fill();
+      ctx.strokeStyle = U.hexA(color, 0.85); ctx.lineWidth = 0.06; ctx.beginPath(); ctx.arc(c.x, c.y, tg.r, 0, TAU); ctx.stroke();
     } else if (tg.shape === 'cone') {
       conePath(ctx, f.x, f.y, f.aim, tg.len, tg.half);
       ctx.fillStyle = U.hexA(color, 0.22); ctx.fill();

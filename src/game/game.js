@@ -33,6 +33,8 @@
       this.paused = false;
       this.events = [];
       this.lastRoundWinner = -1;
+      this.vfx = [];
+      this.fxSeq = 0;
 
       const P1 = PR.Touch && PR.Touch.enabled ? new PR.Controllers.TouchController(this) : new PR.Controllers.MouseKeyboardController(this);
       const f1 = new PR.Fighter(PR.Characters.get(opts.p1), 0, 0, P1, 'Jogador 1');
@@ -80,7 +82,20 @@
       this.emit('roundEnd', winnerTeam);
     }
 
-    emit(type, data) { this.events.push({ type, data, t: this.clock }); if (this.events.length > 50) this.events.shift(); }
+    emit(type, data) {
+      this.events.push({ type, data, t: this.clock });
+      if (this.events.length > 50) this.events.shift();
+      if (PR.Audio && !this.silent) PR.Audio.onEvent(type, data, this);
+    }
+
+    // Efeito visual/sonoro (não muda a partida). O renderizador 3D e o som leem esta lista.
+    fx(type, o) {
+      const e = Object.assign({ type, t0: this.clock, id: ++this.fxSeq }, o);
+      this.vfx.push(e);
+      if (this.vfx.length > 80) this.vfx.shift();
+      if (PR.Audio && !this.silent) PR.Audio.onFx(e, this);
+      return e;
+    }
 
     // ------------------------------------------------------------------ loop
     update(dt) {
@@ -340,14 +355,20 @@
     }
 
     execute(f, slot, ab, ex) {
-      f.cd[slot] = (ab.cd || 0) * (f.evolved && slot !== 'm1' ? C.EVO_CDR : 1);
+      f.cd[slot] = (ab.cd || 0) * (slot !== 'm1' ? Math.pow(C.EVO_CDR, f.stage) : 1);
       ab.use(this, f, ex);
       this.emit('ability', { f, slot });
     }
 
     // ------------------------------------------------------------------ evolução
+    // round mínimo para o próximo estágio (no treino, liberado desde o início)
+    evoRound(f) {
+      if (this.opts.mode === 'training') return 1;
+      return C.EVO_ROUNDS[f.stage] || C.EVO_ROUNDS[C.EVO_ROUNDS.length - 1];
+    }
+
     canEvolve(f) {
-      return !!(f.def.evo && !f.evolved && f.alive && this.state === 'fight' && this.round >= C.EVO_MIN_ROUND && f.evo >= 100 && !f.disabled && !f.dash);
+      return !!(f.def.evo && f.alive && this.state === 'fight' && this.round >= this.evoRound(f) && f.evo >= 100 && !f.disabled && !f.dash);
     }
 
     tryEvolve(f) {
@@ -357,22 +378,25 @@
       f.s.invuln = Math.max(f.s.invuln, C.EVO_CAST + 0.1);
       f.channel = {
         slot: 'evo', t: 0, acc: 0, duration: C.EVO_CAST, interval: 0.1, moveMult: 0, cancelable: false, art: 'evolve',
-        onTick: (g, f) => g.particle({ x: f.x + U.rand(-0.8, 0.8), y: f.y - U.rand(0, 1.6), vy: -2, color: U.pick(['#ffffff', '#d9f3ff', '#fff3b0']), life: 0.5, size: 0.12 }),
+        onTick: (g, f) => g.particle({ x: f.x + U.rand(-0.8, 0.8), y: f.y + U.rand(-0.5, 0.5), h: U.rand(0, 0.6), vh: U.rand(1.5, 3), color: U.pick(['#ffffff', '#d9f3ff', '#fff3b0']), life: 0.6, size: 0.12 }),
         onEnd: (g, f) => g.evolve(f),
       };
       this.text(f.x, f.y - 2.2, 'Evoluindo...', '#ffffff', C.EVO_CAST, 1);
+      this.fx('evolve', { x: f.x, y: f.y, f, dur: C.EVO_CAST });
       this.emit('evolving', f);
       return true;
     }
 
     evolve(f) {
-      const old = f.maxHp;
-      f.evolved = true;
-      f.maxHp = Math.round(f.def.hp * C.EVO_HP);
+      const old = f.maxHp, from = f.def.name;
+      f.setStage(f.stage + 1);
       f.hp = Math.min(f.maxHp, f.hp + (f.maxHp - old));
+      // habilidades novas já chegam prontas
+      for (const s of f.def.newSlots || []) if (s !== 'r') f.cd[s] = 0;
       this.burst(f.x, f.y - 0.6, '#ffffff', 50, 7, 0.7);
       this.shakeCam(0.35);
-      this.text(f.x, f.y - 2.4, `${f.def.name} evoluiu para ${f.def.evo.name}!`, '#fff3b0', 1.8, 1.05);
+      this.text(f.x, f.y - 2.4, `${from} evoluiu para ${f.def.name}!`, '#fff3b0', 1.8, 1.05);
+      this.fx('evolved', { x: f.x, y: f.y, f, color: T.colors[f.def.type] });
       this.emit('evolved', f);
     }
 
@@ -620,7 +644,9 @@
     damage(src, tgt, amount, o = {}) {
       if (!tgt || tgt.dead || amount <= 0) return 0;
       if (o.kind !== 'env' && tgt.protectedFromAll) {
-        if (tgt.extra.counterUntil > this.clock && src && src.isFighter && src !== tgt && tgt.def.onCounter) tgt.def.onCounter(this, tgt, src);
+        if (tgt.extra.counterUntil > this.clock && src && src.isFighter && src !== tgt) {
+          if (tgt.extra.counterFn) tgt.extra.counterFn(this, tgt, src); else if (tgt.def.onCounter) tgt.def.onCounter(this, tgt, src);
+        }
         if (!o.silent) this.text(tgt.x, tgt.y - 1.4, tgt.s.block > 0 ? 'Bloqueado' : 'Imune', '#9ad', 0.6);
         return 0;
       }
@@ -630,7 +656,9 @@
         mult *= typeMult;
         if (src.def.passive && src.def.passive.outMult) mult *= src.def.passive.outMult(src, o);
       }
-      if (src && src.evolved && src !== tgt && o.kind !== 'env') mult *= C.EVO_DMG;
+      if (src && src.stage && src !== tgt && o.kind !== 'env') mult *= 1 + C.EVO_DMG * src.stage;
+      if (src && src.extra && src.extra.powerUntil > this.clock && src !== tgt && o.kind !== 'env') mult *= src.extra.powerMult || 1;
+      if (tgt.extra && tgt.extra.guardUntil > this.clock && o.kind !== 'env') mult *= tgt.extra.guardMult || 1;
       if (tgt.def.passive && tgt.def.passive.inMult) mult *= tgt.def.passive.inMult(this, tgt, o);
       if (o.element === 'electric' && tgt.s.soaked > 0) { mult *= 1.2; tgt.s.soaked = 0; this.text(tgt.x, tgt.y - 2, 'Choque molhado!', '#7fd8ff', 0.8); }
       if (o.bonusVsParalyzed && tgt.s.paralyze > 0) mult *= 1.5;
@@ -658,7 +686,7 @@
       if (src && src !== tgt && o.kind !== 'env') {
         src.stats.dealt += d;
         src.ult = Math.min(100, src.ult + d * C.ULT_PER_DEALT);
-        if (o.kind !== 'dot' && src.def.evo && !src.evolved) src.evo = Math.min(100, src.evo + d * C.EVO_PER_DEALT);
+        if (o.kind !== 'dot' && src.def.evo) src.evo = Math.min(100, src.evo + d * C.EVO_PER_DEALT * (this.opts.mode === 'training' ? 3 : 1));
         if (o.kind === 'm1') src.energy = Math.min(100, src.energy + C.ENERGY_M1);
         else if ((o.kind === 'ability' || o.kind === 'ult') && !o.noEnergy) src.energy = Math.min(100, src.energy + C.ENERGY_ABILITY);
       }
@@ -677,6 +705,7 @@
           this.text(tgt.x, tgt.y - 2.3, 'Super efetivo!', '#ffe14a', 0.9, 0.8);
         }
       }
+      if (o.kind !== 'dot' && o.kind !== 'env') this.emit('hit', { tgt, src, d, element: o.element, kind: o.kind, typeMult });
       if (tgt.hp <= 0) this.knockOut(tgt, src);
       return d;
     }
@@ -763,7 +792,7 @@
 
     tickStatuses(f, dt) {
       const s = f.s;
-      for (const k of ['stun', 'root', 'sleep', 'paralyze', 'soaked', 'invuln', 'block', 'reflect', 'stunImmune', 'blind']) if (s[k] > 0) s[k] = Math.max(0, s[k] - dt);
+      for (const k of ['stun', 'root', 'sleep', 'paralyze', 'soaked', 'invuln', 'block', 'reflect', 'stunImmune', 'blind', 'frozen']) if (s[k] > 0) s[k] = Math.max(0, s[k] - dt);
       if (s.paralyze <= 0) s.paralyzeCast = false;
       if (s.slows.length) { for (const sl of s.slows) sl.t -= dt; s.slows = s.slows.filter((sl) => sl.t > 0); }
       if (s.shield) { s.shield.t -= dt; if (s.shield.t <= 0) s.shield = null; }
@@ -795,6 +824,8 @@
         }
         if (s.seed && s.seed.t <= 0) s.seed = null;
       }
+      const pv = f.def.passive;
+      if (pv && pv.regen && this.clock - f.lastHurt > 3 && f.hp < f.maxHp) f.hp = Math.min(f.maxHp, f.hp + pv.regen * dt);
       // vida cinza volta devagar depois de 3 s sem levar dano
       if (f.gray > 0 && this.clock - f.lastHurt > C.GRAY_DELAY) {
         const r = Math.min(f.gray, C.GRAY_REGEN * dt);
@@ -858,7 +889,12 @@
     particle(p) { this.particles.push(Object.assign({ t: 0, vx: 0, vy: 0, size: 0.1, life: 0.4 }, p)); }
 
     updateParticles(dt) {
-      for (const p of this.particles) { p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.92; p.vy *= 0.92; }
+      for (const p of this.particles) {
+        p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt;
+        const dr = p.drag != null ? p.drag : 0.92;
+        p.vx *= dr; p.vy *= dr;
+        if (p.vh) { p.h = (p.h || 0) + p.vh * dt; p.vh -= (p.grav || 0) * dt; if (p.grav && p.h < -0.3) p.t = p.life; }
+      }
       this.particles = this.particles.filter((p) => p.t < p.life);
       if (this.particles.length > 900) this.particles.splice(0, this.particles.length - 900);
       for (const t of this.texts) { t.t += dt; t.y -= dt * 0.8; }
