@@ -13,7 +13,23 @@
     hp: 135,
     speed: 4.2,
     art: 'gastly',
-    evo: { name: 'Haunter' },
+    cry: { text: 'Gast-ly, hehehe', pitch: 1.4, rate: 1.1 },
+    evos: [
+      {
+        name: 'Haunter', art: 'haunter', hp: 170, scale: 1.2, cry: { text: 'Haun-ter hehehe', pitch: 1.3, rate: 1.1 },
+        abilities: {
+          e: PR.Kit.cone({ name: 'Lambida', el: 'ghost', len: 2.6, half: 0.6, dmg: 10, cd: 10, fx: 'lick', on: { paralyze: 2 } }),
+          m2: PR.Kit.shot({ name: 'Punho Sombrio', el: 'ghost', dmg: 16, range: 8, speed: 20, r: 0.36, cd: 4.5, fx: 'shadowfist' }),
+        },
+      },
+      {
+        name: 'Gengar', art: 'gengar', hp: 210, speed: 4.3, scale: 1.35, cry: { text: 'Gen-gar! Hehehe', pitch: 0.8, rate: 1 },
+        abilities: {
+          space: PR.Kit.blink({ name: 'Golpe Fantasma', el: 'ghost', dist: 7, dmg: 14, r: 2, cd: 9, fx: 'shadowblink' }),
+          r: PR.Kit.shot({ name: 'Bola Sombria Suprema', el: 'ghost', dmg: 38, range: 10, speed: 11, r: 0.8, cast: 0.35, fx: 'shadowball', explode: { r: 3, dmg: 38, on: { slow: [0.4, 2] }, fx: 'shadowHit' } }),
+        },
+      },
+    ],
     passive: {
       name: 'Levitar',
       desc: 'Flutua: não sofre dano de chão em chamas. A Bola Sombria causa +20% em alvos Dormindo ou Lentos',

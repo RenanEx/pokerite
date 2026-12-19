@@ -25,7 +25,20 @@
     hp: 190,
     speed: 3.5,
     art: 'geodude',
-    evo: { name: 'Graveler' },
+    cry: { text: 'Geo-dude!', pitch: 1.1, rate: 1 },
+    evos: [
+      {
+        name: 'Graveler', art: 'graveler', hp: 230, scale: 1.2, cry: { text: 'Grave-ler!', pitch: 0.9, rate: 1 },
+        abilities: { e: PR.Kit.slam({ name: 'Terremoto', el: 'ground', ground: true, r: 4, pulses: 3, gap: 0.3, dmg: 9, cd: 11, fx: 'quake', on: { slow: [0.35, 1] } }) },
+      },
+      {
+        name: 'Golem', art: 'golem', hp: 285, speed: 3.7, scale: 1.4, cry: { text: 'Go-lem!', pitch: 0.5, rate: 0.85 },
+        abilities: {
+          m2: PR.Kit.strike({ name: 'Gume de Pedra', el: 'rock', range: 8, r: 1.8, delay: 0.4, dmg: 20, cd: 5.5, fx: 'spikes' }),
+          r: PR.Kit.slam({ name: 'Explosão', el: 'normal', r: 4.6, dmg: 52, cast: 0.8, fx: 'explode', selfInvuln: 1, on: { knock: 2.5 } }),
+        },
+      },
+    ],
     passive: {
       name: 'Robustez',
       desc: 'Uma vez por round, sobrevive com 1 de vida a um golpe que o derrubaria',

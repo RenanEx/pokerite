@@ -13,7 +13,20 @@
     hp: 140,
     speed: 4.5,
     art: 'pidgey',
-    evo: { name: 'Pidgeotto' },
+    cry: { text: 'Pid-gey!', pitch: 1.9, rate: 1.2 },
+    evos: [
+      {
+        name: 'Pidgeotto', art: 'pidgeotto', hp: 180, scale: 1.2, cry: { text: 'Pidge-otto!', pitch: 1.2, rate: 1.1 },
+        abilities: { m1: PR.Kit.shot({ name: 'Ar Cortante', el: 'flying', dmg: 7.5, range: 7, speed: 17, pierce: true, fx: 'wind' }) },
+      },
+      {
+        name: 'Pidgeot', art: 'pidgeot', hp: 225, speed: 4.6, scale: 1.4, cry: { text: 'Pid-geot!', pitch: 0.85, rate: 1 },
+        abilities: {
+          space: PR.Kit.dash({ name: 'Ás Aéreo', el: 'flying', dist: 7, dur: 0.2, dmg: 12, invuln: true, cd: 9, fx: 'wind' }),
+          r: PR.Kit.dash({ name: 'Ave Brava', el: 'flying', dist: 9, dur: 0.3, dmg: 42, fx: 'bravebird', on: { knock: 3 } }),
+        },
+      },
+    ],
     passive: {
       name: 'Voo',
       desc: 'Voa: não sofre dano de chão em chamas. Anda 10% mais rápido por 1,5 s depois do Ataque de Asa ou do Voo Rasante',

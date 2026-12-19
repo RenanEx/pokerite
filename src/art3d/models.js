@@ -158,10 +158,54 @@
       parts.arms.push(g);
       return g;
     }
-    return { root, body, parts, mats, mat, add, group, eye, leg, arm };
+    // atalhos para os modelos novos (src/art3d/models-*.js)
+    const sph = (p, c, pos, scl, rot, o) => add(p, G.sphere, c, pos, scl, rot, o);
+    const cone = (p, c, pos, scl, rot, o) => add(p, G.cone, c, pos, scl, rot, o);
+    const cyl = (p, c, pos, scl, rot, o) => add(p, G.cyl, c, pos, scl, rot, o);
+    const cap = (p, c, pos, scl, rot, o) => add(p, G.capsule, c, pos, scl, rot, o);
+    const tube = (p, c, pts, r, rEnd, o) => add(p, curveTube(pts, r, rEnd), c, null, null, null, o);
+    const glowy = (c, k) => ({ emissive: c, emissiveIntensity: k || 1.5 });
+    // chama animada (ponta da cauda, vela, costas)
+    function flame(p, pos, s, hot) {
+      const fl = group(p, pos);
+      add(fl, G.cone, hot ? '#7ad8ff' : '#ff6a1a', [0, 0.06 * s / 0.1, 0], [s, 2.8 * s, s], null, { emissive: hot ? '#2a8aff' : '#ff4a00', emissiveIntensity: 2.2 });
+      add(fl, G.cone, hot ? '#e8f8ff' : '#ffe08a', [0, 0.02 * s / 0.1, 0], [s * 0.55, 1.8 * s, s * 0.55], null, { emissive: hot ? '#bfe8ff' : '#ffcc33', emissiveIntensity: 2.5 });
+      (parts.flames = parts.flames || []).push(fl);
+      return fl;
+    }
+    // asa: 'bat' (membrana, dragões), 'feather' (pássaros), 'insect' (translúcida), 'angel' (pequena e redonda)
+    function wing(p, pos, side, o) {
+      const g = group(p, pos);
+      const span = o.span || 0.8, chord = o.chord || 0.5;
+      const shape = new THREE.Shape();
+      const pts = WING_SHAPES[o.style || 'bat'];
+      shape.moveTo(pts[0][0] * chord, pts[0][1] * span);
+      for (let i = 1; i < pts.length; i++) shape.lineTo(pts[i][0] * chord, pts[i][1] * span);
+      shape.closePath();
+      const geo = new THREE.ExtrudeGeometry(shape, { depth: o.depth || 0.025, bevelEnabled: false });
+      const op = o.style === 'insect' ? { transparent: true, opacity: 0.7, side: THREE.DoubleSide, depthWrite: false } : { side: THREE.DoubleSide };
+      const m = add(g, geo, o.color, [0, 0, 0], null, [side * Math.PI / 2, 0, 0], op);
+      m.castShadow = true;
+      if (o.bone) add(g, curveTube([[pts[0][0] * chord, 0, 0], [pts[1][0] * chord, 0.02, side * pts[1][1] * span], [pts[2][0] * chord, 0.03, side * pts[2][1] * span]], 0.025 * (o.boneR || 1), 0.012), o.bone);
+      g.rotation.set(-side * (o.lift != null ? o.lift : 0.5), side * (o.sweep || 0), o.tilt || 0);
+      g.userData.baseRot = [g.rotation.x, g.rotation.y, g.rotation.z];
+      g.userData.side = side;
+      g.userData.flap = o.flap != null ? o.flap : 0.35;
+      parts.wings.push(g);
+      return g;
+    }
+    return { root, body, parts, mats, mat, add, group, eye, leg, arm, sph, cone, cyl, cap, tube, glowy, flame, wing, G };
   }
+  const WING_SHAPES = {
+    bat: [[0.15, 0], [0.35, 0.55], [-0.1, 1.0], [-0.35, 0.78], [-0.42, 0.62], [-0.62, 0.5], [-0.66, 0.32], [-0.8, 0.18], [-0.55, 0]],
+    feather: [[0.2, 0], [0.35, 0.5], [0.1, 0.95], [-0.15, 1.0], [-0.35, 0.85], [-0.5, 0.65], [-0.75, 0.45], [-0.7, 0.2], [-0.4, 0]],
+    insect: [[0.1, 0], [0.45, 0.45], [0.4, 0.85], [0.1, 1.0], [-0.25, 0.85], [-0.45, 0.5], [-0.35, 0.15]],
+    angel: [[0.1, 0], [0.3, 0.4], [0.15, 0.8], [-0.15, 0.9], [-0.4, 0.7], [-0.5, 0.35], [-0.35, 0]],
+    blade: [[0.1, 0], [0.18, 0.4], [0.05, 1.0], [-0.08, 0.6], [-0.15, 0.1]],
+  };
+  M3.curveTube = curveTube;
 
-  const builders = {};
+  const builders = (M3.builders = {});
 
   builders.pikachu = function (B) {
     const Y = '#f7cf3a', D = '#3a2410', R = '#e8463a';
@@ -435,7 +479,7 @@
     const p = m.parts, t = st.t;
     const moving = st.moving;
     const w = st.walk;
-    const fly = m.art === 'gastly' || m.art === 'geodude' || m.art === 'pidgey' || m.art === 'abra';
+    const fly = p.fly || m.art === 'gastly' || m.art === 'geodude' || m.art === 'pidgey' || m.art === 'abra';
     const baseY = p.body.userData.baseY != null ? p.body.userData.baseY : (p.body.userData.baseY = p.body.position.y);
     if (fly) {
       p.body.position.y = baseY + Math.sin(t * 3 + m.phase) * 0.06 + (moving ? 0.03 : 0);
@@ -449,7 +493,14 @@
     p.arms.forEach((g, i) => { g.rotation.z = moving ? Math.sin(w + (i % 2 ? 0 : Math.PI)) * 0.6 : Math.sin(t * 2 + i) * 0.05; });
     if (p.tail) p.tail.rotation.y = Math.sin(t * (moving ? 9 : 3) + m.phase) * 0.25;
     if (p.head) p.head.rotation.z = st.attack > 0 ? -0.25 * st.attack : Math.sin(t * 1.5 + m.phase) * 0.03;
-    p.wings.forEach((g, i) => { g.rotation.x = (i % 2 ? 1 : -1) * (0.3 + Math.sin(t * (moving ? 22 : 12)) * 0.55); });
+    p.wings.forEach((g, i) => {
+      const u = g.userData;
+      if (u.baseRot) { g.rotation.x = u.baseRot[0] + u.side * Math.sin(t * (moving ? 16 : 7) + m.phase) * u.flap; return; }
+      g.rotation.x = (i % 2 ? 1 : -1) * (0.3 + Math.sin(t * (moving ? 22 : 12)) * 0.55);
+    });
+    if (p.flames) for (const fl of p.flames) { const f = 0.85 + Math.sin(t * 23 + fl.id) * 0.12 + Math.sin(t * 37) * 0.08; fl.scale.set(f * st.flame, f * (0.8 + 0.4 * st.flame) * 1.1, f * st.flame); }
+    if (p.spin) for (const sp of p.spin) sp.rotation[sp.userData.axis || 'y'] = t * (sp.userData.speed || 2);
+    if (p.float) for (const fo of p.float) fo.position.y = fo.userData.baseY + Math.sin(t * 2.5 + fo.id) * 0.04;
     if (p.gas) p.gas.forEach((g, i) => { const k = 1 + Math.sin(t * (3 + i) + i) * 0.08; g.scale.setScalar((0.55 + i * 0.12) * k); g.rotation.y = t * (0.5 + i * 0.3); });
     if (p.flame) { const f = 0.85 + Math.sin(t * 23) * 0.12 + Math.sin(t * 37) * 0.08; p.flame.scale.set(f * st.flame, f * (0.8 + 0.4 * st.flame) * 1.1, f * st.flame); }
   };

@@ -26,8 +26,21 @@
     hp: 165,
     speed: 3.8,
     art: 'bulbasaur',
+    cry: { text: 'Bulba-saur!', pitch: 1.5, rate: 1.05 },
     types: ['grass', 'poison'],
-    evo: { name: 'Ivysaur' },
+    evos: [
+      {
+        name: 'Ivysaur', art: 'ivysaur', hp: 200, scale: 1.2, cry: { text: 'Ivy-saur!', pitch: 1.1, rate: 1 },
+        abilities: { m2: PR.Kit.shot({ name: 'Bomba de Lodo', el: 'poison', dmg: 12, range: 8, speed: 13, r: 0.4, cd: 6, fx: 'sludgebomb', explode: { r: 1.8, dmg: 12, on: { poison: [4, 3] }, fx: 'sludge' } }) },
+      },
+      {
+        name: 'Venusaur', art: 'venusaur', hp: 255, speed: 3.8, scale: 1.45, cry: { text: 'Venu-saur!', pitch: 0.55, rate: 0.85 },
+        abilities: {
+          m1: PR.Kit.shot({ name: 'Folha Mágica', el: 'grass', dmg: 5, n: 2, spread: 0.1, range: 7, speed: 17, fx: 'leaf' }),
+          r: PR.Kit.slam({ name: 'Planta Frenética', el: 'grass', r: 4.8, pulses: 2, gap: 0.35, dmg: 22, cast: 0.4, fx: 'roots', on: { root: 1.2 } }),
+        },
+      },
+    ],
     passive: PR.Characters.lowHpBoost('Supercrescimento', EL, 'Planta'),
     ai: { range: 5.2, aggression: 0.5 },
     abilities: {

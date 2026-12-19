@@ -242,8 +242,11 @@
   // ------------------------------------------------------------------ desenho do lutador
   Art.drawSprite = function (ctx, artKey, opts) {
     const fn = sprites[artKey];
-    if (!fn) return;
-    fn(ctx, opts);
+    if (fn) { fn(ctx, opts); return; }
+    // Pokémon sem desenho 2D: usa o retrato do modelo 3D (ou um círculo da cor do tipo)
+    const img = PR.Showcase && PR.Showcase.thumb(artKey);
+    if (img) ctx.drawImage(img, -36, -70, 72, 72);
+    else { ctx.fillStyle = '#c8c8d8'; ctx.beginPath(); ctx.arc(0, -26, 22, 0, Math.PI * 2); ctx.fill(); }
   };
 
   // e: Fighter ou clone. Desenha no espaço do mundo (metros).
@@ -384,6 +387,8 @@
 
   // Retrato para menu e HUD (canvas 2D, centro do retrato em cx,cy, tamanho em px).
   Art.drawPortrait = function (ctx, artKey, cx, cy, size, t = 0) {
+    const img = PR.Showcase && PR.Showcase.thumb(artKey);
+    if (img) { ctx.drawImage(img, cx - size / 2, cy - size / 2, size, size); return; }
     ctx.save();
     ctx.translate(cx, cy + size * 0.42);
     const sc = size / 70;

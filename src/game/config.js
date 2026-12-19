@@ -38,13 +38,14 @@
     ULT_PER_TAKEN: 0.25, // 1% a cada 4 de dano recebido
 
     // Evolução: barra própria que só enche batendo no inimigo, mantida entre rounds.
-    EVO_MIN_ROUND: 3, // liberada a partir deste round
+    EVO_MIN_ROUND: 2, // 1ª evolução liberada a partir deste round
+    EVO_ROUNDS: [2, 3], // round mínimo de cada estágio (2ª evolução a partir do round 3)
     EVO_PER_DEALT: 0.34, // ~1% a cada 3 de dano causado
     EVO_CAST: 0.9, // tempo da transformação (invulnerável)
-    EVO_HP: 1.25, // vida máxima
-    EVO_DMG: 1.15, // dano causado
-    EVO_SPEED: 1.06, // velocidade
-    EVO_CDR: 0.9, // recarga das habilidades
+    EVO_HP: 1.2, // vida máxima por estágio (se a forma não disser a própria vida)
+    EVO_DMG: 0.1, // +10% de dano causado por estágio
+    EVO_SPEED: 1.03, // velocidade por estágio
+    EVO_CDR: 0.95, // recarga das habilidades por estágio
 
     // Hitbox contra projéteis um pouco menor que o corpo: errar fica mais fácil de punir.
     HURTBOX: 0.8,
@@ -73,33 +74,57 @@
   };
 
   // Vantagem de tipo: 1,25x forte, 0,8x fraco (linha ataca, coluna defende).
-  // Imunidades do jogo original viram 0,8x. Com dois tipos, os multiplicadores se somam,
-  // mas o total fica sempre entre 0,8x e 1,25x.
+  // Tabela completa dos 18 tipos. Imunidades do jogo original viram 0,8x. Com dois tipos,
+  // os multiplicadores se somam, mas o total fica sempre entre 0,8x e 1,25x.
+  const S = 1.25, W = 0.8;
   PR.Types = {
     chart: {
-      electric: { electric: 0.8, grass: 0.8, water: 1.25, flying: 1.25, ground: 0.8 },
-      fire: { fire: 0.8, water: 0.8, rock: 0.8, grass: 1.25 },
-      water: { water: 0.8, grass: 0.8, fire: 1.25, rock: 1.25, ground: 1.25 },
-      grass: { fire: 0.8, grass: 0.8, flying: 0.8, poison: 0.8, water: 1.25, rock: 1.25, ground: 1.25 },
-      ghost: { ghost: 1.25, psychic: 1.25 },
-      fighting: { psychic: 0.8, flying: 0.8, ghost: 0.8, poison: 0.8, rock: 1.25 },
-      rock: { fighting: 0.8, ground: 0.8, fire: 1.25, flying: 1.25 },
-      psychic: { psychic: 0.8, fighting: 1.25, poison: 1.25 },
-      flying: { electric: 0.8, rock: 0.8, grass: 1.25, fighting: 1.25 },
+      normal: { rock: W, ghost: W, steel: W },
+      fire: { fire: W, water: W, grass: S, ice: S, bug: S, rock: W, dragon: W, steel: S },
+      water: { fire: S, water: W, grass: W, ground: S, rock: S, dragon: W },
+      electric: { water: S, electric: W, grass: W, ground: W, flying: S, dragon: W },
+      grass: { fire: W, water: S, grass: W, poison: W, ground: S, flying: W, bug: W, rock: S, dragon: W, steel: W },
+      ice: { fire: W, water: W, grass: S, ice: W, ground: S, flying: S, dragon: S, steel: W },
+      fighting: { normal: S, ice: S, poison: W, flying: W, psychic: W, bug: W, rock: S, ghost: W, dark: S, steel: S, fairy: W },
+      poison: { grass: S, poison: W, ground: W, rock: W, ghost: W, steel: W, fairy: S },
+      ground: { fire: S, electric: S, grass: W, poison: S, flying: W, bug: W, rock: S, steel: S },
+      flying: { electric: W, grass: S, fighting: S, bug: S, rock: W, steel: W },
+      psychic: { fighting: S, poison: S, psychic: W, dark: W, steel: W },
+      bug: { fire: W, grass: S, fighting: W, poison: W, flying: W, psychic: S, ghost: W, dark: S, steel: W, fairy: W },
+      rock: { fire: S, ice: S, fighting: W, ground: W, flying: S, bug: S, steel: W },
+      ghost: { normal: W, psychic: S, ghost: S, dark: W },
+      dragon: { dragon: S, steel: W, fairy: W },
+      dark: { fighting: W, psychic: S, ghost: S, dark: W, fairy: W },
+      steel: { fire: W, water: W, electric: W, ice: S, rock: S, steel: W, fairy: S },
+      fairy: { fire: W, fighting: S, poison: W, dragon: S, dark: S, steel: W },
     },
     colors: {
-      electric: '#ffd83a',
+      normal: '#c8c6a4',
       fire: '#ff7a2a',
       water: '#41a6ff',
+      electric: '#ffd83a',
       grass: '#53d162',
-      ghost: '#9a6ff0',
+      ice: '#8ee8f0',
       fighting: '#e0603f',
-      rock: '#c4a75a',
-      psychic: '#ff6fb0',
-      flying: '#8fc0ff',
       poison: '#b35bd6',
+      ground: '#e2bf65',
+      flying: '#8fc0ff',
+      psychic: '#ff6fb0',
+      bug: '#a8c825',
+      rock: '#c4a75a',
+      ghost: '#9a6ff0',
+      dragon: '#7a5cff',
+      dark: '#8a6a58',
+      steel: '#b8c4d8',
+      fairy: '#ff9ad8',
       neutral: '#e8e8e8',
     },
+    labels: {
+      normal: 'Normal', fire: 'Fogo', water: 'Água', electric: 'Elétrico', grass: 'Planta', ice: 'Gelo',
+      fighting: 'Lutador', poison: 'Venenoso', ground: 'Terrestre', flying: 'Voador', psychic: 'Psíquico', bug: 'Inseto',
+      rock: 'Pedra', ghost: 'Fantasma', dragon: 'Dragão', dark: 'Sombrio', steel: 'Aço', fairy: 'Fada',
+    },
+    order: ['normal', 'fire', 'water', 'grass', 'electric', 'ice', 'fighting', 'poison', 'ground', 'flying', 'psychic', 'bug', 'rock', 'ghost', 'dragon', 'dark', 'steel', 'fairy'],
     mult(atk, defTypes) {
       const row = this.chart[atk];
       if (!row) return 1;

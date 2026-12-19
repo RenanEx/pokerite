@@ -18,51 +18,57 @@
   <canvas id="gl"></canvas>
   <canvas id="game"></canvas>
 
-  <div id="menu" class="overlay">
-    <div class="panel">
-      <header>
-        <h1>POKERITE</h1>
-        <p class="sub">Protótipo de combate · arena PvP de ação</p>
-      </header>
-
-      <section class="row">
-        <div class="group">
-          <h3>Modo</h3>
-          <div class="seg" id="mode">
-            <button data-v="bot" class="on">Contra o bot</button>
-            <button data-v="versus">2 jogadores (mesmo PC)</button>
-            <button data-v="training">Treino (boneco)</button>
-          </div>
+  <div id="menu" class="overlay select">
+    <div class="sel-bg"><div class="sel-rays"></div></div>
+    <canvas id="showcase"></canvas>
+    <div class="sel">
+      <div class="sel-top">
+        <div class="logo">POKERITE<small>arena de batalha</small></div>
+        <div class="seg" id="mode">
+          <button data-v="bot" class="on">Contra o bot</button>
+          <button data-v="versus">2 jogadores</button>
+          <button data-v="training">Treino</button>
         </div>
-        <div class="group" id="diffGroup">
-          <h3>Dificuldade do bot</h3>
-          <div class="seg" id="difficulty">
-            <button data-v="easy">Fácil</button>
-            <button data-v="normal" class="on">Normal</button>
-            <button data-v="hard">Difícil</button>
-          </div>
+        <div class="seg" id="difficulty">
+          <button data-v="easy">Fácil</button>
+          <button data-v="normal" class="on">Normal</button>
+          <button data-v="hard">Difícil</button>
         </div>
-      </section>
-
-      <section class="pickers">
-        <div class="picker">
-          <h3><span class="dot blue"></span>Jogador 1</h3>
-          <div class="cards" id="p1"></div>
+        <div class="sel-icons">
+          <button class="ico" id="sndSfx" title="Efeitos sonoros">🔊</button>
+          <button class="ico" id="sndMusic" title="Música">🎵</button>
+          <button class="ico" id="sndVoice" title="Vozes dos Pokémon">🗣️</button>
+          <button class="ico" id="btnHelp" title="Controles e regras">?</button>
         </div>
-        <div class="picker">
-          <h3><span class="dot red"></span><span id="p2label">Oponente (bot)</span></h3>
-          <div class="cards" id="p2"></div>
-        </div>
-      </section>
-
-      <div class="actions">
-        <button id="start" class="primary">Começar partida</button>
       </div>
-      <section class="kit" id="kit"></section>
 
-      <section class="controls" id="controls"></section>
+      <div class="sel-stage">
+        <div class="side s1" id="side1"></div>
+        <div class="vs"><span>VS</span></div>
+        <div class="side s2" id="side2"></div>
+      </div>
 
+      <div class="sel-bottom">
+        <div class="pickfor">
+          <button data-side="p1" class="on"><span class="dot blue"></span>Jogador 1</button>
+          <button data-side="p2"><span class="dot red"></span><span id="p2label">Oponente</span></button>
+          <button id="btnRandom" title="Sortear">🎲</button>
+        </div>
+        <div class="types" id="types"></div>
+        <div class="roster" id="roster"></div>
+        <div class="sel-go">
+          <button id="btnKit">Golpes</button>
+          <button id="start" class="primary go">LUTAR!</button>
+        </div>
+      </div>
       <p class="fine">Projeto pessoal de fã para fã.</p>
+    </div>
+
+    <div id="modal" class="modal hidden">
+      <div class="panel">
+        <button class="close" id="modalClose">✕</button>
+        <div id="modalBody"></div>
+      </div>
     </div>
   </div>
 
@@ -105,6 +111,7 @@
   <script src="src/game/game.js"></script>
   <!-- personagens (dados e golpes) -->
   <script src="src/characters/registry.js"></script>
+  <script src="src/characters/kit.js"></script>
   <script src="src/characters/pikachu.js"></script>
   <script src="src/characters/charmander.js"></script>
   <script src="src/characters/squirtle.js"></script>
@@ -114,6 +121,8 @@
   <script src="src/characters/geodude.js"></script>
   <script src="src/characters/abra.js"></script>
   <script src="src/characters/pidgey.js"></script>
+  <script src="src/characters/roster1.js"></script>
+  <script src="src/characters/roster2.js"></script>
   <!-- IA -->
   <script src="src/ai/bot.js"></script>
   <!-- arte -->
@@ -123,11 +132,17 @@
   <script src="src/art/arena.js"></script>
   <script src="src/art/renderer.js"></script>
   <script src="src/art3d/models.js"></script>
+  <script src="src/art3d/models-evo.js"></script>
+  <script src="src/art3d/models-new.js"></script>
+  <script src="src/art3d/models-new2.js"></script>
+  <script src="src/art3d/vfx3d.js"></script>
   <script src="src/art3d/arena3d.js"></script>
   <script src="src/art3d/view3d.js"></script>
   <!-- interface -->
   <script src="src/ui/hud.js"></script>
   <script src="src/ui/touch.js"></script>
+  <script src="src/audio/audio.js"></script>
+  <script src="src/ui/showcase3d.js"></script>
   <script src="src/ui/menu.js"></script>
   <script src="src/main.js"></script>
 </body>

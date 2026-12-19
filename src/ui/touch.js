@@ -273,17 +273,17 @@
     ctx.fillText('EX', e.x, e.y + e.r * 0.22);
 
     // evolução
-    if (f.def.evo) {
-      const v = L.evo, ready = g.canEvolve(f), locked = g.round < PR.Config.EVO_MIN_ROUND;
+    if (f.baseDef.evo) {
+      const v = L.evo, ready = g.canEvolve(f), done = !f.def.evo, locked = !done && g.round < g.evoRound(f);
       ctx.fillStyle = ready ? 'rgba(255,255,255,0.95)' : 'rgba(12,14,22,0.7)';
       ctx.beginPath(); ctx.arc(v.x, v.y, v.r, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = f.evolved ? '#666' : '#7dffb0'; ctx.lineWidth = 4;
-      ctx.beginPath(); ctx.arc(v.x, v.y, v.r - 2, -Math.PI / 2, -Math.PI / 2 + (Math.PI * 2 * (f.evolved ? 1 : f.evo)) / 100); ctx.stroke();
+      ctx.strokeStyle = done ? '#666' : '#7dffb0'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.arc(v.x, v.y, v.r - 2, -Math.PI / 2, -Math.PI / 2 + (Math.PI * 2 * (done ? 100 : f.evo)) / 100); ctx.stroke();
       ctx.fillStyle = ready ? '#0b3a22' : '#cfe';
       ctx.font = `900 ${v.r * 0.42}px system-ui, sans-serif`;
-      ctx.fillText(f.evolved ? '✓' : 'EVO', v.x, v.y + v.r * 0.05);
+      ctx.fillText(done ? '✓' : 'EVO', v.x, v.y + v.r * 0.05);
       ctx.font = `700 ${v.r * 0.3}px system-ui, sans-serif`;
-      ctx.fillText(f.evolved ? '' : locked ? `R${PR.Config.EVO_MIN_ROUND}` : Math.floor(f.evo) + '%', v.x, v.y + v.r * 0.5);
+      ctx.fillText(done ? '' : locked ? `R${g.evoRound(f)}` : Math.floor(f.evo) + '%', v.x, v.y + v.r * 0.5);
     }
 
     // área de cancelar enquanto mira

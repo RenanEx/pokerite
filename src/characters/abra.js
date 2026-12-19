@@ -14,7 +14,23 @@
     hp: 125,
     speed: 4.0,
     art: 'abra',
-    evo: { name: 'Kadabra' },
+    cry: { text: 'Abra... abra', pitch: 1.2, rate: 0.9 },
+    evos: [
+      {
+        name: 'Kadabra', art: 'kadabra', hp: 160, scale: 1.2, cry: { text: 'Ka-dabra!', pitch: 1.0, rate: 1.1 },
+        abilities: {
+          m2: PR.Kit.shot({ name: 'Psicorte', el: 'psychic', dmg: 16, range: 8.5, speed: 18, r: 0.36, cd: 4.5, pierce: true, fx: 'psyblade' }),
+          e: PR.Kit.cone({ name: 'Cinese', el: 'psychic', len: 5, half: 0.5, dmg: 6, cd: 10, fx: 'psy', on: { confuse: 2, slow: [0.35, 2] } }),
+        },
+      },
+      {
+        name: 'Alakazam', art: 'alakazam', hp: 195, scale: 1.35, cry: { text: 'Ala-kazam!', pitch: 0.75, rate: 0.95 },
+        abilities: {
+          q: PR.Kit.guard({ name: 'Recuperação', kind: 'heal', amt: 32, also: [{ kind: 'reflect', dur: 0.8 }], cd: 13, fx: 'heal' }),
+          r: PR.Kit.strike({ name: 'Visão do Futuro', el: 'psychic', range: 10, r: 3.2, delay: 1.3, dmg: 52, fx: 'futuresight', on: { stun: 1 } }),
+        },
+      },
+    ],
     passive: {
       name: 'Precognição',
       desc: 'O primeiro golpe recebido depois de 4 s sem levar dano causa só metade',

@@ -12,8 +12,21 @@
     hp: 180,
     speed: 3.6,
     art: 'squirtle',
+    cry: { text: 'Squirtle squirtle!', pitch: 1.7, rate: 1.15 },
     types: ['water'],
-    evo: { name: 'Wartortle' },
+    evos: [
+      {
+        name: 'Wartortle', art: 'wartortle', hp: 220, scale: 1.2, cry: { text: 'War-tortle!', pitch: 1.1, rate: 1 },
+        abilities: { e: PR.Kit.field({ name: 'Redemoinho', el: 'water', range: 7, r: 2.4, life: 3, dps: 5, cd: 11, fx: 'whirlpool', on: { slow: [0.45, 0.6], soak: 1 } }) },
+      },
+      {
+        name: 'Blastoise', art: 'blastoise', hp: 270, speed: 3.9, scale: 1.45, cry: { text: 'Blas-toise!', pitch: 0.55, rate: 0.85 },
+        abilities: {
+          m2: PR.Kit.shot({ name: 'Canhões d’Água', el: 'water', dmg: 10, n: 2, spread: 0.1, range: 8, speed: 17, r: 0.32, cd: 4.5, fx: 'water', on: { soak: 2 } }),
+          r: PR.Kit.beam({ name: 'Hidro Canhão', el: 'water', len: 11, width: 2, dmg: 9, dur: 1.8, interval: 0.15, moveMult: 0.15, fx: 'hydrocannon', on: { knock: 0.7, soak: 2 } }),
+        },
+      },
+    ],
     passive: PR.Characters.lowHpBoost('Torrente', EL, 'Água'),
     ai: { range: 4.2, aggression: 0.55 },
     abilities: {
