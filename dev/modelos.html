@@ -1,7 +1,8 @@
-<!-- Vitrine dos modelos 3D (abrir pelo servidor local: /dev/modelos.html?yaw=0.6&pitch=0.5) -->
+<!-- Vitrine dos modelos (abrir por um servidor local: /dev/modelos.html?estilo=lowpoly&yaw=0.6&pitch=0.5; estilo = 2d, lowpoly ou anime) -->
 <!DOCTYPE html><html><body style="margin:0"><canvas id="gl" style="width:100vw;height:100vh;display:block"></canvas>
 <script src="../vendor/three.bundle.min.js"></script><script>window.PR={Art:{}};</script>
 <script src="../src/core/util.js"></script><script src="../src/game/config.js"></script>
+<script src="../src/art/characters.js"></script><script src="../src/art/characters2.js"></script>
 <script src="../src/art3d/models.js"></script><script src="../src/art3d/arena3d.js"></script>
 <script>
 const T=THREE, r=new T.WebGLRenderer({canvas:document.getElementById('gl'),antialias:true});
