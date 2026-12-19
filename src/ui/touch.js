@@ -199,7 +199,7 @@
 
   Touch.draw = function (ctx, g) {
     const L = Touch.layout(g.camera.w, g.camera.h);
-    const f = g.fighters[0];
+    const f = g.local || g.fighters[0];
     const u = L.u;
     const color = PR.Types.colors[f.def.type];
     ctx.save();
@@ -306,7 +306,7 @@
   // Prévia da mira no chão (espaço do mundo), enquanto o dedo arrasta um golpe.
   Touch.drawAimPreview = function (ctx, g) {
     const a = Touch.aiming;
-    const f = g.fighters[0];
+    const f = g.local || g.fighters[0];
     if (!a || !f || f.dead) return;
     const ab = f.def.abilities[a.slot];
     const L = Touch.layout(g.camera.w, g.camera.h);

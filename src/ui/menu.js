@@ -81,6 +81,9 @@
     segment('mode', 'mode');
     segment('difficulty', 'difficulty');
     $('diffGroup').style.visibility = state.mode === 'bot' ? 'visible' : 'hidden';
+    // online: o adversário escolhe o próprio Pokémon
+    document.querySelector('.pickers').classList.toggle('solo', state.mode === 'online');
+    $('start').textContent = state.mode === 'online' ? 'Jogar online' : 'Começar partida';
     $('p2label').textContent = state.mode === 'versus' ? 'Jogador 2' : state.mode === 'training' ? 'Boneco de treino' : 'Oponente (bot)';
     buildCards($('p1'), 'p1');
     buildCards($('p2'), 'p2');
@@ -109,14 +112,21 @@
       $('results').classList.remove('hidden');
     },
     hideResults() { $('results').classList.add('hidden'); },
+    onlineNote(msg) { $('resultTitle').insertAdjacentHTML('beforeend', `<div class="fine" style="color:#ffd83a">${msg}</div>`); },
   });
 
   Menu.bind = function (app) {
-    $('start').onclick = () => app.start(Object.assign({}, state));
+    $('start').onclick = () => (state.mode === 'online' ? PR.OnlineMenu.open() : app.start(Object.assign({}, state)));
     $('resume').onclick = () => app.togglePause(false);
     $('restart').onclick = () => app.start(app.game.opts);
     $('toMenu').onclick = () => app.toMenu();
-    $('rematch').onclick = () => app.start(app.game.opts);
-    $('resultsMenu').onclick = () => app.toMenu();
+    $('rematch').onclick = () => {
+      if (app.game && app.game.online) { PR.Online.rematch(); PR.Menu.onlineNote('Esperando o adversário aceitar a revanche...'); }
+      else app.start(app.game.opts);
+    };
+    $('resultsMenu').onclick = () => {
+      if (app.game && app.game.online) { PR.Online.leaveMatch(); app.toMenu(); PR.OnlineMenu.open(); }
+      else app.toMenu();
+    };
   };
 })(window.PR);

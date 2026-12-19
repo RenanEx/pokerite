@@ -1,0 +1,22 @@
+/* Tela de login e lobby do modo online */
+#online .hint { color: #aab; font-size: 13px; text-align: center; margin: 6px 0 12px; }
+#online .form { display: flex; flex-direction: column; gap: 8px; max-width: 340px; margin: 0 auto; }
+#online input { font: inherit; color: #eef; background: #161b28; border: 1px solid rgba(255,255,255,0.14); border-radius: 10px; padding: 11px 12px; outline: none; }
+#online input:focus { border-color: #6d8cff; }
+#online .or { display: flex; align-items: center; gap: 10px; color: #778; font-size: 12px; max-width: 340px; margin: 16px auto 0; }
+#online .or::before, #online .or::after { content: ""; flex: 1; height: 1px; background: rgba(255,255,255,0.1); }
+#online button.google { background: #fff; color: #222; border: none; display: inline-flex; align-items: center; gap: 8px; }
+#online button.google .g { font-weight: 900; color: #4285f4; }
+#online button.link { background: none; border: none; padding: 0; color: #8fb0ff; text-decoration: underline; font-weight: 500; }
+#online .who { text-align: center; margin: 0 0 4px; }
+#online .join { display: flex; gap: 8px; justify-content: center; margin-top: 14px; }
+#online .join input { width: 110px; text-align: center; text-transform: uppercase; letter-spacing: 4px; font-weight: 800; }
+#online .status { text-align: center; min-height: 20px; margin: 14px 0 0; color: #ffd83a; font-weight: 600; }
+#online .status.err { color: #ff7a7a; }
+#online .status .code { font-size: 26px; letter-spacing: 6px; color: #fff; display: block; margin-top: 6px; }
+#online .hidden { display: none; }
+#netinfo { position: fixed; left: 50%; bottom: 4px; transform: translateX(-50%); font: 600 11px system-ui, sans-serif; color: rgba(255,255,255,0.55); pointer-events: none; z-index: 5; }
+#netinfo.hidden { display: none; }
+.pickers.solo { grid-template-columns: 1fr; }
+.pickers.solo .picker:last-child { display: none; }
+#online button:disabled { opacity: 0.45; cursor: default; }
