@@ -13,7 +13,7 @@ segue em 2D por cima.
 
 - `?gfx=2d` volta ao desenho 2D antigo. `?q=low` deixa ainda mais leve; `?q=high` liga tudo no celular.
 - No celular o jogo já sai no modo leve (sem bloom e sem luzes extras) e baixa a resolução sozinho se travar.
-- `?estilo=2d` (padrão: a arte 2D em pé na cena 3D), `?estilo=lowpoly` (3D facetado) ou `?estilo=anime` (3D liso com contorno).
+- `?estilo=anime` (padrão: 3D liso com contorno), `?estilo=lowpoly` (3D facetado) ou `?estilo=2d` (a arte 2D em pé na cena 3D).
 - `dev/modelos.html` mostra todos os modelos lado a lado (abrir por um servidor local).
 - Os modelos de código são provisórios: dá para trocar por modelos `.glb` feitos no Blender
   sem mexer na lógica.

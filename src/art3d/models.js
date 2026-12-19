@@ -8,12 +8,12 @@
   const M3 = (PR.Models3D = {});
 
   // Estilo dos Pokémon (?estilo=...):
-  //  2d (padrão) = a arte 2D desenhada em pé dentro da cena 3D
-  //  lowpoly     = facetado, poucas faces, sem contorno
-  //  anime       = liso, sombreado em faixas e contorno escuro
+  //  anime (padrão) = liso, sombreado em faixas e contorno escuro (escolha do Renan)
+  //  lowpoly         = facetado, poucas faces, sem contorno
+  //  2d              = a arte 2D desenhada em pé dentro da cena 3D
   const ESTILOS = ['lowpoly', 'anime', '2d'];
   const qs = new URLSearchParams(location.search).get('estilo');
-  M3.style = ESTILOS.includes(qs) ? qs : '2d';
+  M3.style = ESTILOS.includes(qs) ? qs : 'anime';
   const LP = M3.style === 'lowpoly';
 
   // geometrias unitárias compartilhadas (cada peça só muda escala/posição)
@@ -38,9 +38,9 @@
     t.needsUpdate = true;
     return t;
   })();
-  const OUTLINE_W = 0.018; // espessura do contorno em metros
+  const OUTLINE_W = 0.013; // espessura do contorno em metros
   const outlineMat = new THREE.ShaderMaterial({
-    uniforms: { color: { value: new THREE.Color('#1a1410') } },
+    uniforms: { color: { value: new THREE.Color('#2e2018') } },
     vertexShader: `uniform float w; void main(){
         vec3 sc = vec3(length(modelMatrix[0].xyz), length(modelMatrix[1].xyz), length(modelMatrix[2].xyz));
         vec3 p = position + normal * (${OUTLINE_W.toFixed(3)} / max(sc, vec3(1e-3)));

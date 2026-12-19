@@ -55,7 +55,8 @@
     PR.Arena3D.cheap = Q.cheap;
     dprScale = 1;
 
-    renderer = new THREE.WebGLRenderer({ canvas, antialias: !touch, powerPreference: 'high-performance' });
+    // antialias ligado também no celular: suaviza o contorno dos Pokémon (estilo anime)
+    renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.0;
@@ -98,7 +99,8 @@
     models = new Map();
 
     if (Q.bloom) {
-      composer = new THREE.EffectComposer(renderer);
+      // alvo com multiamostragem: o bloom não perde o antialias
+      composer = new THREE.EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 }));
       composer.addPass(new THREE.RenderPass(scene, camera));
       bloom = new THREE.UnrealBloomPass(new THREE.Vector2(256, 256), 0.65, 0.4, 0.97);
       composer.addPass(bloom);
@@ -567,8 +569,8 @@
     lastNow = now;
     if (dt > 200) return; // aba voltou de segundo plano
     if (dt > 24) slowT += dt; else slowT = Math.max(0, slowT - dt * 0.5);
-    if (slowT > 2000 && dprScale > 0.7) {
-      dprScale = Math.max(0.7, dprScale - 0.15);
+    if (slowT > 2000 && dprScale > 0.85) {
+      dprScale = Math.max(0.85, dprScale - 0.15);
       slowT = 0;
       V.resize(width, height);
     }
