@@ -1,0 +1,18 @@
+<!-- Vitrine dos modelos (abrir por um servidor local: /dev/modelos.html?estilo=lowpoly&yaw=0.6&pitch=0.5; estilo = 2d, lowpoly ou anime) -->
+<!DOCTYPE html><html><body style="margin:0"><canvas id="gl" style="width:100vw;height:100vh;display:block"></canvas>
+<script src="../vendor/three.bundle.min.js"></script><script>window.PR={Art:{}};</script>
+<script src="../src/core/util.js"></script><script src="../src/game/config.js"></script>
+<script src="../src/art/characters.js"></script><script src="../src/art/characters2.js"></script>
+<script src="../src/art3d/models.js"></script><script src="../src/art3d/arena3d.js"></script>
+<script>
+const T=THREE, r=new T.WebGLRenderer({canvas:document.getElementById('gl'),antialias:true});
+r.setSize(innerWidth,innerHeight,false); r.toneMapping=T.ACESFilmicToneMapping; r.shadowMap.enabled=true;
+const s=new T.Scene(); s.background=new T.Color('#2c4a4e');
+s.add(new T.HemisphereLight('#bfe0ff','#6a5034',1.25)); const d=new T.DirectionalLight('#ffe0b0',2.6); d.position.set(-6,10,8); d.castShadow=true; s.add(d);
+const fl=new T.Mesh(new T.PlaneGeometry(40,40),new T.MeshStandardMaterial({color:'#b08a60'})); fl.rotation.x=-Math.PI/2; fl.receiveShadow=true; s.add(fl);
+const keys=['pikachu','charmander','squirtle','bulbasaur','gastly','machop','geodude','abra','pidgey'];
+const yaw = +(new URLSearchParams(location.search).get('yaw')||0.6);
+keys.forEach((k,i)=>{const m=PR.Models3D.build(k); m.phase=0; m.root.position.set((i%5)*2.2-4.4,0,Math.floor(i/5)*2.4-1.2); m.root.rotation.y=yaw; PR.Models3D.animate(m,{t:0.3,moving:false,walk:0,flame:1,attack:0}); s.add(m.root);});
+const c=new T.PerspectiveCamera(30,innerWidth/innerHeight,0.1,100); const pitch=+(new URLSearchParams(location.search).get('pitch')||0.5); c.position.set(0,Math.sin(pitch)*14,Math.cos(pitch)*14); c.lookAt(0,0.5,0);
+r.render(s,c);
+</script></body></html>

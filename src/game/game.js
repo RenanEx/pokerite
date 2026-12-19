@@ -11,8 +11,12 @@
   class Camera {
     constructor() { this.x = 0; this.y = 0; this.ppm = 40; this.w = 800; this.h = 600; this.shake = 0; this.ox = 0; this.oy = 0; }
     resize(w, h) { this.w = w; this.h = h; }
-    worldToScreen(x, y) { return { x: (x - this.x) * this.ppm + this.w / 2 + this.ox, y: (y - this.y) * this.ppm * PR.Config.TILT + this.h / 2 + this.oy }; }
-    screenToWorld(sx, sy) { return { x: (sx - this.w / 2 - this.ox) / this.ppm + this.x, y: (sy - this.h / 2 - this.oy) / (this.ppm * PR.Config.TILT) + this.y }; }
+    // h: altura acima do chão (em metros). No modo 3D, a projeção vem do renderizador (this.proj).
+    worldToScreen(x, y, h = 0) {
+      if (this.proj) return this.proj.w2s(x, y, h);
+      return { x: (x - this.x) * this.ppm + this.w / 2 + this.ox, y: (y - this.y) * this.ppm * PR.Config.TILT + this.h / 2 + this.oy - h * this.ppm };
+    }
+    screenToWorld(sx, sy) { if (this.proj) return this.proj.s2w(sx, sy); return { x: (sx - this.w / 2 - this.ox) / this.ppm + this.x, y: (sy - this.h / 2 - this.oy) / (this.ppm * PR.Config.TILT) + this.y }; }
   }
 
   class Game {
